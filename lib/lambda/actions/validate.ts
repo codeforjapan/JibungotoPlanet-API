@@ -1,20 +1,39 @@
 import Ajv from 'ajv'
 
-const ajv = new Ajv()
+const ajv = new Ajv({ allowUnionTypes: true })
+
+// 公開 API はこれまで schema にない項目も受け付けていたので、引き続き許す。
+// ただし数値は、極端な値が DynamoDB に保存できずエラーになるのを防ぐため、範囲を限る
+const legacyAnswer = {
+  type: ['string', 'number', 'boolean'],
+  minimum: -1000000,
+  maximum: 1000000
+}
 
 const schema = {
   type: 'object',
   properties: {
+    // 数値の回答には上限を設ける。
+    // 上限がないと極端な値（1e20 など）から計算した値が DynamoDB に保存できず、プロフィールが壊れるため
     housingAnswer: {
       type: 'object',
       properties: {
-        residentCount: { type: 'number', minimum: 1 },
-        electricityMonthlyConsumption: { type: 'number', minimum: 0 },
+        // 住居人数の選択肢は1〜15人
+        residentCount: { type: 'integer', minimum: 1, maximum: 15 },
+        electricityMonthlyConsumption: {
+          type: 'number',
+          minimum: 0,
+          maximum: 10000
+        },
         useGas: { type: 'boolean' },
-        gasMonthlyConsumption: { type: 'number', minimum: 0 },
+        gasMonthlyConsumption: { type: 'number', minimum: 0, maximum: 1000 },
         useKerosene: { type: 'boolean' },
-        keroseneMonthlyConsumption: { type: 'number', minimum: 0 },
-        keroseneMonthCount: { type: 'number', minimum: 0 },
+        keroseneMonthlyConsumption: {
+          type: 'number',
+          minimum: 0,
+          maximum: 1000
+        },
+        keroseneMonthCount: { type: 'number', minimum: 0, maximum: 12 },
 
         housingSizeKey: {
           type: 'string',
@@ -48,7 +67,8 @@ const schema = {
           type: 'string',
           pattern: '^northeast$|^middle$|^southwest$|^unknown$'
         }
-      }
+      },
+      additionalProperties: legacyAnswer
     },
 
     mobilityAnswer: {
@@ -74,19 +94,61 @@ const schema = {
         },
 
         hasPrivateCar: { type: 'boolean' },
-        privateCarAnnualMileage: { type: 'number', minimum: 0 },
-        trainWeeklyTravelingTime: { type: 'number', minimum: 0 },
-        busWeeklyTravelingTime: { type: 'number', minimum: 0 },
-        motorbikeWeeklyTravelingTime: { type: 'number', minimum: 0 },
-        otherCarWeeklyTravelingTime: { type: 'number', minimum: 0 },
+        privateCarAnnualMileage: {
+          type: 'number',
+          minimum: 0,
+          maximum: 100000
+        },
+        // 移動時間の上限は、1週間・1年間の時間数
+        trainWeeklyTravelingTime: {
+          type: 'number',
+          minimum: 0,
+          maximum: 24 * 7
+        },
+        busWeeklyTravelingTime: { type: 'number', minimum: 0, maximum: 24 * 7 },
+        motorbikeWeeklyTravelingTime: {
+          type: 'number',
+          minimum: 0,
+          maximum: 24 * 7
+        },
+        otherCarWeeklyTravelingTime: {
+          type: 'number',
+          minimum: 0,
+          maximum: 24 * 7
+        },
         hasTravelingTime: { type: 'boolean' },
-        otherCarAnnualTravelingTime: { type: 'number', minimum: 0 },
-        trainAnnualTravelingTime: { type: 'number', minimum: 0 },
-        busAnnualTravelingTime: { type: 'number', minimum: 0 },
-        motorbikeAnnualTravelingTime: { type: 'number', minimum: 0 },
-        airplaneAnnualTravelingTime: { type: 'number', minimum: 0 },
-        ferryAnnualTravelingTime: { type: 'number', minimum: 0 }
-      }
+        otherCarAnnualTravelingTime: {
+          type: 'number',
+          minimum: 0,
+          maximum: 24 * 365
+        },
+        trainAnnualTravelingTime: {
+          type: 'number',
+          minimum: 0,
+          maximum: 24 * 365
+        },
+        busAnnualTravelingTime: {
+          type: 'number',
+          minimum: 0,
+          maximum: 24 * 365
+        },
+        motorbikeAnnualTravelingTime: {
+          type: 'number',
+          minimum: 0,
+          maximum: 24 * 365
+        },
+        airplaneAnnualTravelingTime: {
+          type: 'number',
+          minimum: 0,
+          maximum: 24 * 365
+        },
+        ferryAnnualTravelingTime: {
+          type: 'number',
+          minimum: 0,
+          maximum: 24 * 365
+        }
+      },
+      additionalProperties: legacyAnswer
     },
 
     foodAnswer: {
@@ -146,7 +208,8 @@ const schema = {
           type: 'string',
           pattern: '^5k-less$|^5k-10k$|^10k-20k$|^20k-50k$|^50k-more$|^unknown$'
         }
-      }
+      },
+      additionalProperties: legacyAnswer
     },
 
     otherAnswer: {
@@ -188,12 +251,65 @@ const schema = {
           pattern:
             '^10k-less$|^10k-30k$|^30k-50k$|^50k-100k$|^100k-200k$|^200k-more$|^unknown$'
         }
-      }
+      },
+      additionalProperties: legacyAnswer
     }
   },
   additionalProperties: true
 }
 
-const validate = ajv.compile(schema)
+const validateSchema = ajv.compile(schema)
+
+// DynamoDB は絶対値が 1e-130 未満の数値を保存できない（計算した値も同じく小さくなる）。
+// 回答としても意味のない値なので、0 以外で絶対値が 1e-6 未満の数値は受け付けない
+const MIN_ABS_NUMBER = 1e-6
+
+const ANSWER_KEYS = [
+  'housingAnswer',
+  'mobilityAnswer',
+  'foodAnswer',
+  'otherAnswer'
+]
+
+// 保存される回答だけを調べる。schema を通った後なので、回答の値は入れ子にならない
+const findTooSmallNumber = (data: any): string | null => {
+  for (const answerKey of ANSWER_KEYS) {
+    for (const [key, value] of Object.entries(data?.[answerKey] ?? {})) {
+      if (
+        typeof value === 'number' &&
+        value !== 0 &&
+        Math.abs(value) < MIN_ABS_NUMBER
+      ) {
+        return `/${answerKey}/${key}`
+      }
+    }
+  }
+  return null
+}
+
+const validate = Object.assign(
+  (data: any) => {
+    if (!validateSchema(data)) {
+      validate.errors = validateSchema.errors
+      return false
+    }
+    const instancePath = findTooSmallNumber(data)
+    if (instancePath !== null) {
+      validate.errors = [
+        {
+          instancePath,
+          schemaPath: '#/minAbsNumber',
+          keyword: 'minAbsNumber',
+          params: { limit: MIN_ABS_NUMBER },
+          message: `must be 0 or at least ${MIN_ABS_NUMBER} in absolute value`
+        }
+      ]
+      return false
+    }
+    validate.errors = null
+    return true
+  },
+  { errors: null as any, schema }
+)
 
 export { validate }

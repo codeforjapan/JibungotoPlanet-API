@@ -8,11 +8,13 @@
     "build": "tsc",
     "watch": "tsc -w",
     "test": "jest",
+    "test:offline": "jest --runTestsByPath src/tests/validate.test.ts src/tests/housing.test.ts src/tests/calculate-get.test.ts",
     "cdk": "cdk",
     "lint": "npx eslint 'lib/**/*.ts'",
     "lint:fix": "npx prettier --write 'lib/**/*.ts' && eslint --fix lib/**/*.ts"
   },
   "devDependencies": {
+    "@aws-sdk/util-dynamodb": "^3.600.0",
     "@eslint/eslintrc": "^3.3.3",
     "@types/express": "^5.0.6",
     "@types/jest": "^30.0.0",

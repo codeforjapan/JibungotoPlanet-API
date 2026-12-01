@@ -90,21 +90,41 @@ app.get(path + '/:id', async (req: express.Request, res: express.Response) => {
     }
 
     // 計算がされていない場合は遅延初期化
+    let estimationFailed = false
     if (!profile.estimated) {
-      await updateProfile(dynamodb, profile)
-      profile.estimated = true
-      profile.updatedAt = new Date().toISOString()
-      await dynamodb.send(
-        new PutCommand({
-          TableName: PROFILE_TABLE_NAME,
-          Item: profile
-        })
-      )
+      const stored = {
+        estimated: profile.estimated,
+        updatedAt: profile.updatedAt,
+        baselines: profile.baselines,
+        estimations: profile.estimations
+      }
+      try {
+        await updateProfile(dynamodb, profile)
+        profile.estimated = true
+        profile.updatedAt = new Date().toISOString()
+        await dynamodb.send(
+          new PutCommand({
+            TableName: PROFILE_TABLE_NAME,
+            Item: profile
+          })
+        )
+      } catch (err) {
+        // 再計算や保存に失敗しても、保存済みの内容を返す
+        // （500 を返すと、開くたびに同じ失敗を繰り返し、プロフィールを開けなくなるため）。
+        // 計算できて保存だけ失敗した場合も、保存されていない計算結果は返さない（次の GET の結果と食い違うため）
+        console.error(`ESTIMATE_FAILED id=${profile.id}`, err)
+        estimationFailed = true
+        Object.assign(profile, stored)
+        // 一度も計算できていない場合でも、扱えるように空の配列を返す
+        profile.baselines = profile.baselines || []
+        profile.estimations = profile.estimations || []
+      }
     }
 
     await addScore(profile)
 
-    res.json(toResponse(profile, true))
+    // 公開 API の利用者が、計算できなかった結果を正しい結果として扱わないように知らせる
+    res.json({ ...toResponse(profile, true), estimationFailed })
   } catch (err) {
     res.statusCode = 500
     res.json({ error: 'Could not load item: ' + err })
@@ -180,7 +200,8 @@ const updateProfile = async (
 
 app.put(path + '/:id', async (req: express.Request, res: express.Response) => {
   const id = req.params.id
-  const estimate = req.body.estimate
+  // 本文がない（JSON でない）と req.body は undefined になる。validate で 400 にする
+  const estimate = req.body?.estimate
   const body: any = req.body
 
   if (validate(req.body)) {

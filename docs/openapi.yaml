@@ -408,7 +408,7 @@ paths:
       summary: Get profile data by ID
       tags:
         - calculates
-      description: Retrieve profile data including estimated carbon footprints.
+      description: "Retrieve profile data including estimated carbon footprints. If the profile has not been estimated yet, it is estimated here. If that fails, the stored data is returned with `estimationFailed: true`."
       parameters:
         - name: "id"
           in: "path"
@@ -429,7 +429,18 @@ paths:
             Access-Control-Allow-Headers:
               schema:
                 type: "string"
-          content: { }
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProfileResponse'
+        "404":
+          description: "No profile with this ID."
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        "500":
+          description: "The profile could not be read, calculated or saved."
     put:
       summary: Update profile data by ID
       tags:
@@ -464,7 +475,23 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ProfileResponse'
+                $ref: '#/components/schemas/UpdateProfileResponse'
+        "400":
+          description: "The request body is invalid (see ProfileRequest). If the body is sent as application/json but is malformed JSON, the response is an HTML error page instead of ValidationError."
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+        "404":
+          description: "No profile with this ID."
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        "413":
+          description: "The request body is larger than 100 KB (the response is an HTML error page)."
+        "500":
+          description: "The profile could not be read, calculated or saved."
   /calculates:
     post:
       tags:
@@ -474,7 +501,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/CreateProfileRequest'
+              $ref: '#/components/schemas/ProfileRequest'
       summary: Create new profile data
       description: Create new profile data and optionally calculate carbon footprints.
       responses:
@@ -494,6 +521,16 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CreateProfileResponse'
+        "400":
+          description: "The request body is invalid (see ProfileRequest). If the body is sent as application/json but is malformed JSON, the response is an HTML error page instead of ValidationError."
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+        "413":
+          description: "The request body is larger than 100 KB (the response is an HTML error page)."
+        "500":
+          description: "The profile could not be read, calculated or saved."
 components:
   schemas:
     Type:
@@ -559,13 +596,45 @@ components:
         source:
           type: string
           format: uri
-    CreateProfileRequest:
+    ErrorResponse:
       type: object
       properties:
-        estimate:
-          type: boolean
-      required:
-        - estimate
+        error:
+          type: string
+    ValidationError:
+      type: object
+      properties:
+        error:
+          type: array
+          description: Validation errors (ajv format).
+          items:
+            type: object
+            properties:
+              instancePath:
+                type: string
+              keyword:
+                type: string
+              message:
+                type: string
+    AnswerExtraValue:
+      description: "Answer items not listed in the schema are accepted and stored, but only as a string, a boolean or a number between -1,000,000 and 1,000,000 (objects, arrays and null are rejected)."
+      oneOf:
+        - type: string
+        - type: boolean
+        - type: number
+          minimum: -1000000
+          maximum: 1000000
+    UpdateProfileResponse:
+      type: object
+      properties:
+        success:
+          type: string
+          example: "put call succeed!"
+        url:
+          type: string
+          example: "/calculates/237220a7-0c0e-42ea-9879-243398f0222b"
+        data:
+          $ref: '#/components/schemas/ProfileResponse'
     CreateProfileResponse:
       type: object
       properties:
@@ -627,6 +696,7 @@ components:
                     type: number
     ProfileRequest:
       type: object
+      description: "Every number in the answers must be 0 or at least 0.000001 in absolute value (smaller numbers cannot be stored and are rejected). Other top-level properties are ignored."
       properties:
         estimate:
           type: boolean
@@ -657,38 +727,51 @@ components:
             privateCarAnnualMileage:
               type: number
               minimum: 0
+              maximum: 100000
             trainWeeklyTravelingTime:
               type: number
               minimum: 0
+              maximum: 168
             busWeeklyTravelingTime:
               type: number
               minimum: 0
+              maximum: 168
             motorbikeWeeklyTravelingTime:
               type: number
               minimum: 0
+              maximum: 168
             otherCarWeeklyTravelingTime:
               type: number
               minimum: 0
+              maximum: 168
             hasTravelingTime:
               type: boolean
             otherCarAnnualTravelingTime:
               type: number
               minimum: 0
+              maximum: 8760
             trainAnnualTravelingTime:
               type: number
               minimum: 0
+              maximum: 8760
             busAnnualTravelingTime:
               type: number
               minimum: 0
+              maximum: 8760
             motorbikeAnnualTravelingTime:
               type: number
               minimum: 0
+              maximum: 8760
             airplaneAnnualTravelingTime:
               type: number
               minimum: 0
+              maximum: 8760
             ferryAnnualTravelingTime:
               type: number
               minimum: 0
+              maximum: 8760
+          additionalProperties:
+            $ref: '#/components/schemas/AnswerExtraValue'
         housingAnswer:
           type: object
           example:
@@ -699,24 +782,29 @@ components:
             housingSizeKey: "3-room"
           properties:
             residentCount:
-              type: number
+              type: integer
               minimum: 1
+              maximum: 15
             electricityMonthlyConsumption:
               type: number
               minimum: 0
+              maximum: 10000
             useGas:
               type: boolean
             gasMonthlyConsumption:
               type: number
               minimum: 0
+              maximum: 1000
             useKerosene:
               type: boolean
             keroseneMonthlyConsumption:
               type: number
               minimum: 0
+              maximum: 1000
             keroseneMonthCount:
               type: number
               minimum: 0
+              maximum: 12
             housingSizeKey:
               type: string
               pattern: '^1-room$|^2-room$|^3-room$|^4-room$|^5-6-room$|^7-more-room$|^unknown$'
@@ -738,6 +826,8 @@ components:
             housingAmountByRegionFirstKey:
               type: string
               pattern: '^northeast$|^middle$|^southwest$|^unknown$'
+          additionalProperties:
+            $ref: '#/components/schemas/AnswerExtraValue'
         foodAnswer:
           type: object
           example:
@@ -780,6 +870,8 @@ components:
             eatOutFactorKey:
               type: string
               pattern: '^5k-less$|^5k-10k$|^10k-20k$|^20k-50k$|^50k-more$|^unknown$'
+          additionalProperties:
+            $ref: '#/components/schemas/AnswerExtraValue'
         otherAnswer:
           type: object
           example:
@@ -812,12 +904,17 @@ components:
             travelFactorKey:
               type: string
               pattern: '^10k-less$|^10k-30k$|^30k-50k$|^50k-100k$|^100k-200k$|^200k-more$|^unknown$'
-      additionalProperties: false
+          additionalProperties:
+            $ref: '#/components/schemas/AnswerExtraValue'
+      additionalProperties: true
     ProfileResponse:
       type: object
       properties:
         id:
           type: string
+        estimationFailed:
+          type: boolean
+          description: "Only on GET (always present there). `true` when the estimation could not be completed; baselines and estimations are then the stored values (or empty) and should not be shown as a result. `false` otherwise."
         mobilityAnswer:
           type: object
         housingAnswer:
