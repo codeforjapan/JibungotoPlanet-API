@@ -264,14 +264,24 @@ const validateSchema = ajv.compile(schema)
 // 回答としても意味のない値なので、0 以外で絶対値が 1e-6 未満の数値は受け付けない
 const MIN_ABS_NUMBER = 1e-6
 
-const findTooSmallNumber = (value: any, path: string): string | null => {
-  if (typeof value === 'number') {
-    return value !== 0 && Math.abs(value) < MIN_ABS_NUMBER ? path : null
-  }
-  if (value && typeof value === 'object') {
-    for (const [key, child] of Object.entries(value)) {
-      const found = findTooSmallNumber(child, `${path}/${key}`)
-      if (found !== null) return found
+const ANSWER_KEYS = [
+  'housingAnswer',
+  'mobilityAnswer',
+  'foodAnswer',
+  'otherAnswer'
+]
+
+// 保存される回答だけを調べる。schema を通った後なので、回答の値は入れ子にならない
+const findTooSmallNumber = (data: any): string | null => {
+  for (const answerKey of ANSWER_KEYS) {
+    for (const [key, value] of Object.entries(data?.[answerKey] ?? {})) {
+      if (
+        typeof value === 'number' &&
+        value !== 0 &&
+        Math.abs(value) < MIN_ABS_NUMBER
+      ) {
+        return `/${answerKey}/${key}`
+      }
     }
   }
   return null
@@ -283,7 +293,7 @@ const validate = Object.assign(
       validate.errors = validateSchema.errors
       return false
     }
-    const instancePath = findTooSmallNumber(data, '')
+    const instancePath = findTooSmallNumber(data)
     if (instancePath !== null) {
       validate.errors = [
         {

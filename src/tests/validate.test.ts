@@ -61,4 +61,11 @@ describe('Test validate limits', () => {
     ).toBe(true)
     expect(validate.errors).toBeNull()
   })
+
+  test('checks only answers for too small numbers, and handles deep nesting', () => {
+    expect(validate({ estimate: 1e-7 })).toBe(true)
+    let deep: any = []
+    for (let i = 0; i < 40000; i++) deep = [deep]
+    expect(validate({ x: deep })).toBe(true)
+  })
 })

@@ -14,7 +14,7 @@
     "lint:fix": "npx prettier --write 'lib/**/*.ts' && eslint --fix lib/**/*.ts"
   },
   "devDependencies": {
-    "@aws-sdk/util-dynamodb": "3.980.0",
+    "@aws-sdk/util-dynamodb": "^3.600.0",
     "@eslint/eslintrc": "^3.3.3",
     "@types/express": "^5.0.6",
     "@types/jest": "^30.0.0",

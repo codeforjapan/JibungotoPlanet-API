@@ -3,6 +3,8 @@
 // テスト対象を import する前に、接続先を使われていないローカルのポートにし、ダミーの認証情報を使う
 delete process.env.AWS_PROFILE
 process.env.AWS_ENDPOINT_URL = 'http://127.0.0.1:9'
+// サービスごとの接続先は AWS_ENDPOINT_URL より優先されるので消す
+delete process.env.AWS_ENDPOINT_URL_DYNAMODB
 process.env.AWS_ACCESS_KEY_ID = 'dummy'
 process.env.AWS_SECRET_ACCESS_KEY = 'dummy'
 delete process.env.AWS_SESSION_TOKEN

@@ -229,4 +229,28 @@ describe('Test calculate POST and PUT with partial answers', () => {
       }
     }
   )
+
+  test('GET estimates a saved profile without resident count', async () => {
+    const saved: any[] = []
+    const db = fakeDb(saved)
+    send.mockImplementation((async (command: any) => {
+      if (command.constructor.name === 'GetCommand' && command.input.Key.id) {
+        return {
+          Item: { id: 'a', estimated: false, housingAnswer: partial }
+        }
+      }
+      return db(command)
+    }) as any)
+    const res = await request(app)
+      .get('/calculates/a')
+      .set('x-apigateway-event', 'null')
+      .set('x-apigateway-context', 'null')
+    expect(res.statusCode).toBe(200)
+    expect(res.body.estimationFailed).toBe(false)
+    expect(saved).toHaveLength(1)
+    expect(saved[0].estimated).toBe(true)
+    for (const e of saved[0].estimations) {
+      expect(Number.isFinite(e.value)).toBe(true)
+    }
+  })
 })
