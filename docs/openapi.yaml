@@ -433,6 +433,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProfileResponse'
+        "404":
+          description: "No profile with this ID."
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
     put:
       summary: Update profile data by ID
       tags:
@@ -469,11 +475,19 @@ paths:
               schema:
                 $ref: '#/components/schemas/UpdateProfileResponse'
         "400":
-          description: "The request body is invalid (see ProfileRequest)."
+          description: "The request body is invalid (see ProfileRequest). If the body is not valid JSON, the response is an HTML error page instead of ValidationError."
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ValidationError'
+        "404":
+          description: "No profile with this ID."
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        "413":
+          description: "The request body is larger than 100 KB (the response is an HTML error page)."
   /calculates:
     post:
       tags:
@@ -504,11 +518,13 @@ paths:
               schema:
                 $ref: '#/components/schemas/CreateProfileResponse'
         "400":
-          description: "The request body is invalid (see ProfileRequest)."
+          description: "The request body is invalid (see ProfileRequest). If the body is not valid JSON, the response is an HTML error page instead of ValidationError."
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ValidationError'
+        "413":
+          description: "The request body is larger than 100 KB (the response is an HTML error page)."
 components:
   schemas:
     Type:
@@ -574,6 +590,11 @@ components:
         source:
           type: string
           format: uri
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
     ValidationError:
       type: object
       properties:
