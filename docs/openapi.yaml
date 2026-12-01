@@ -408,7 +408,7 @@ paths:
       summary: Get profile data by ID
       tags:
         - calculates
-      description: Retrieve profile data including estimated carbon footprints. If the profile has not been estimated yet, it is estimated here. If that fails, the stored data is returned with `estimationFailed: true`.
+      description: "Retrieve profile data including estimated carbon footprints. If the profile has not been estimated yet, it is estimated here. If that fails, the stored data is returned with `estimationFailed: true`."
       parameters:
         - name: "id"
           in: "path"
@@ -467,7 +467,13 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ProfileResponse'
+                $ref: '#/components/schemas/UpdateProfileResponse'
+        "400":
+          description: "The request body is invalid (see ProfileRequest)."
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
   /calculates:
     post:
       tags:
@@ -477,7 +483,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/CreateProfileRequest'
+              $ref: '#/components/schemas/ProfileRequest'
       summary: Create new profile data
       description: Create new profile data and optionally calculate carbon footprints.
       responses:
@@ -497,6 +503,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CreateProfileResponse'
+        "400":
+          description: "The request body is invalid (see ProfileRequest)."
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
 components:
   schemas:
     Type:
@@ -562,13 +574,40 @@ components:
         source:
           type: string
           format: uri
-    CreateProfileRequest:
+    ValidationError:
       type: object
       properties:
-        estimate:
-          type: boolean
-      required:
-        - estimate
+        error:
+          type: array
+          description: Validation errors (ajv format).
+          items:
+            type: object
+            properties:
+              instancePath:
+                type: string
+              keyword:
+                type: string
+              message:
+                type: string
+    AnswerExtraValue:
+      description: "Answer items not listed in the schema are accepted and stored, but only as a string, a boolean or a number between -1,000,000 and 1,000,000 (objects, arrays and null are rejected)."
+      oneOf:
+        - type: string
+        - type: boolean
+        - type: number
+          minimum: -1000000
+          maximum: 1000000
+    UpdateProfileResponse:
+      type: object
+      properties:
+        success:
+          type: string
+          example: "put call succeed!"
+        url:
+          type: string
+          example: "/calculates/237220a7-0c0e-42ea-9879-243398f0222b"
+        data:
+          $ref: '#/components/schemas/ProfileResponse'
     CreateProfileResponse:
       type: object
       properties:
@@ -630,6 +669,7 @@ components:
                     type: number
     ProfileRequest:
       type: object
+      description: "Every number in the answers must be 0 or at least 0.000001 in absolute value (smaller numbers cannot be stored and are rejected). Other top-level properties are ignored."
       properties:
         estimate:
           type: boolean
@@ -703,6 +743,8 @@ components:
               type: number
               minimum: 0
               maximum: 8760
+          additionalProperties:
+            $ref: '#/components/schemas/AnswerExtraValue'
         housingAnswer:
           type: object
           example:
@@ -757,6 +799,8 @@ components:
             housingAmountByRegionFirstKey:
               type: string
               pattern: '^northeast$|^middle$|^southwest$|^unknown$'
+          additionalProperties:
+            $ref: '#/components/schemas/AnswerExtraValue'
         foodAnswer:
           type: object
           example:
@@ -799,6 +843,8 @@ components:
             eatOutFactorKey:
               type: string
               pattern: '^5k-less$|^5k-10k$|^10k-20k$|^20k-50k$|^50k-more$|^unknown$'
+          additionalProperties:
+            $ref: '#/components/schemas/AnswerExtraValue'
         otherAnswer:
           type: object
           example:
@@ -831,7 +877,9 @@ components:
             travelFactorKey:
               type: string
               pattern: '^10k-less$|^10k-30k$|^30k-50k$|^50k-100k$|^100k-200k$|^200k-more$|^unknown$'
-      additionalProperties: false
+          additionalProperties:
+            $ref: '#/components/schemas/AnswerExtraValue'
+      additionalProperties: true
     ProfileResponse:
       type: object
       properties:
@@ -839,7 +887,7 @@ components:
           type: string
         estimationFailed:
           type: boolean
-          description: Only on GET (always present there). `true` when the estimation could not be completed; baselines and estimations are then the stored values (or empty) and should not be shown as a result. `false` otherwise.
+          description: "Only on GET (always present there). `true` when the estimation could not be completed; baselines and estimations are then the stored values (or empty) and should not be shown as a result. `false` otherwise."
         mobilityAnswer:
           type: object
         housingAnswer:

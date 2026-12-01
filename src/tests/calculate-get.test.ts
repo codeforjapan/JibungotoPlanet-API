@@ -253,4 +253,18 @@ describe('Test calculate POST and PUT with partial answers', () => {
       expect(Number.isFinite(e.value)).toBe(true)
     }
   })
+
+  test.each(['post', 'put'] as const)(
+    '%s without a JSON body returns 400',
+    async (method) => {
+      send.mockResolvedValue({} as never)
+      const res = await request(app)
+        [method](method === 'post' ? '/calculates' : '/calculates/a')
+        .set('x-apigateway-event', 'null')
+        .set('x-apigateway-context', 'null')
+        .set('Content-Type', 'text/plain')
+        .send('x')
+      expect(res.statusCode).toBe(400)
+    }
+  )
 })

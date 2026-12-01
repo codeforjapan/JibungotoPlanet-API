@@ -200,7 +200,8 @@ const updateProfile = async (
 
 app.put(path + '/:id', async (req: express.Request, res: express.Response) => {
   const id = req.params.id
-  const estimate = req.body.estimate
+  // 本文がない（JSON でない）と req.body は undefined になる。validate で 400 にする
+  const estimate = req.body?.estimate
   const body: any = req.body
 
   if (validate(req.body)) {
