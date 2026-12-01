@@ -90,6 +90,7 @@ app.get(path + '/:id', async (req: express.Request, res: express.Response) => {
     }
 
     // 計算がされていない場合は遅延初期化
+    let estimationFailed = false
     if (!profile.estimated) {
       const stored = {
         estimated: profile.estimated,
@@ -111,6 +112,7 @@ app.get(path + '/:id', async (req: express.Request, res: express.Response) => {
         // 再計算や保存に失敗しても、保存済みの内容を返す
         // （500 を返すと、開くたびに同じ失敗を繰り返し、プロフィールを開けなくなるため）
         console.error(`ESTIMATE_FAILED id=${profile.id}`, err)
+        estimationFailed = true
         Object.assign(profile, stored)
         // 一度も計算できていない場合でも、扱えるように空の配列を返す
         profile.baselines = profile.baselines || []
@@ -120,7 +122,12 @@ app.get(path + '/:id', async (req: express.Request, res: express.Response) => {
 
     await addScore(profile)
 
-    res.json(toResponse(profile, true))
+    // 公開 API の利用者が、計算できなかった結果を正しい結果として扱わないように知らせる
+    res.json(
+      estimationFailed
+        ? { ...toResponse(profile, true), estimationFailed: true }
+        : toResponse(profile, true)
+    )
   } catch (err) {
     res.statusCode = 500
     res.json({ error: 'Could not load item: ' + err })

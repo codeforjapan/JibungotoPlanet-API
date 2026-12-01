@@ -408,7 +408,7 @@ paths:
       summary: Get profile data by ID
       tags:
         - calculates
-      description: Retrieve profile data including estimated carbon footprints.
+      description: Retrieve profile data including estimated carbon footprints. If the profile has not been estimated yet, it is estimated here. If that fails, the stored data is returned with `estimationFailed: true`.
       parameters:
         - name: "id"
           in: "path"
@@ -429,7 +429,10 @@ paths:
             Access-Control-Allow-Headers:
               schema:
                 type: "string"
-          content: { }
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProfileResponse'
     put:
       summary: Update profile data by ID
       tags:
@@ -834,6 +837,9 @@ components:
       properties:
         id:
           type: string
+        estimationFailed:
+          type: boolean
+          description: Only on GET. `true` when the estimation could not be completed; baselines and estimations are then the stored values (or empty) and should not be shown as a result. Omitted otherwise.
         mobilityAnswer:
           type: object
         housingAnswer:
