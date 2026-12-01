@@ -109,5 +109,8 @@ describe('Test housing estimation', () => {
       'parameter'
     )
     expect(valueOf(estimations, 'electricity')).toBe((300 * 2) / 2)
+    // ガスの種類がわからないので、ガスはベースラインのまま
+    expect(valueOf(estimations, 'urban-gas')).toBe(10)
+    expect(valueOf(estimations, 'lpg')).toBe(10)
   })
 })

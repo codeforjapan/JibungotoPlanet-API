@@ -839,7 +839,7 @@ components:
           type: string
         estimationFailed:
           type: boolean
-          description: Only on GET. `true` when the estimation could not be completed; baselines and estimations are then the stored values (or empty) and should not be shown as a result. Omitted otherwise.
+          description: Only on GET (always present there). `true` when the estimation could not be completed; baselines and estimations are then the stored values (or empty) and should not be shown as a result. `false` otherwise.
         mobilityAnswer:
           type: object
         housingAnswer:

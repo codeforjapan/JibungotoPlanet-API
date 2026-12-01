@@ -1,4 +1,7 @@
+import fs from 'fs'
+import path from 'path'
 import request from 'supertest'
+import { convertToAttr } from '@aws-sdk/util-dynamodb'
 import { DynamoDBDocumentClient } from '@aws-sdk/lib-dynamodb'
 import app from '../../lib/lambda/calculate-app'
 
@@ -22,13 +25,13 @@ describe('Test calculate GET without the database', () => {
     expect(res.statusCode).toBe(404)
   })
 
-  test('does not add estimationFailed to estimated profiles', async () => {
+  test('returns estimationFailed: false for estimated profiles', async () => {
     send.mockResolvedValue({
       Item: { id: 'a', estimated: true, baselines: [], estimations: [] }
     } as never)
     const res = await get('a')
     expect(res.statusCode).toBe(200)
-    expect(res.body).not.toHaveProperty('estimationFailed')
+    expect(res.body.estimationFailed).toBe(false)
   })
 
   test('returns stored answers when recalculation fails', async () => {
@@ -93,48 +96,75 @@ describe('Test calculate GET without the database', () => {
   })
 })
 
-// 住居の計算に使う値を返す DynamoDB のまね。キーが undefined なら DynamoDB と同じくエラーにする
+// data/*.csv（DynamoDB に読み込んでいるデータ）を返す DynamoDB のまね。
+// DynamoDB と同じく、キーが undefined なら引けず、ないキーは Item なしを返す。
+// 保存する値は DocumentClient と同じ変換にかけ、undefined・NaN・大きすぎる数値はエラーにする
+const readCsv = (file: string) => {
+  const [header, ...rows] = fs
+    .readFileSync(path.join(__dirname, '../../data', file), 'utf8')
+    .trim()
+    .split('\n')
+  const keys = header.split(',')
+  return rows.map((row) => {
+    const values = row.split(',')
+    return Object.fromEntries(keys.map((k, i) => [k, values[i]])) as {
+      [key: string]: string
+    }
+  })
+}
+const footprints: any[] = readCsv('footprint.csv').map((r) => ({
+  ...r,
+  value: Number(r.value)
+}))
+const parameters: any[] = readCsv('parameter.csv').map((r) => ({
+  ...r,
+  value: Number(r.value)
+}))
+
 const fakeDb = (saved: any[]) =>
   (async (command: any) => {
     const name = command.constructor.name
     const input = command.input
     if (name === 'PutCommand') {
+      // DocumentClient は Item の各項目を変換し、値が undefined の項目は送らない
+      for (const value of Object.values(input.Item)) {
+        if (value !== undefined) convertToAttr(value, {})
+      }
       saved.push(input.Item)
       return {}
     }
     if (name === 'GetCommand') {
-      if (input.Key.key === undefined) {
+      const { category, key } = input.Key
+      if (typeof category !== 'string' || typeof key !== 'string') {
         throw new Error('ValidationException: missing key')
       }
-      return { Item: { value: 2 } }
-    }
-    if (input.ExpressionAttributeValues?.[':dir_domain']) {
       return {
-        Items: [
-          'imputed-rent',
-          'rent',
-          'housing-maintenance',
-          'electricity',
-          'urban-gas',
-          'lpg',
-          'kerosene'
-        ].flatMap((item) =>
-          ['amount', 'intensity'].map((type) => ({
-            dir_domain: 'baseline_housing',
-            item_type: `${item}_${type}`,
-            value: 10,
-            subdomain: 'test',
-            unit: 'test'
-          }))
-        )
+        Item: parameters.find((p) => p.category === category && p.key === key)
       }
     }
-    return { Items: [] }
+    const values = input.ExpressionAttributeValues || {}
+    for (const value of Object.values(values)) {
+      if (typeof value !== 'string') {
+        throw new Error('ValidationException: missing key')
+      }
+    }
+    if (values[':dir_domain']) {
+      return {
+        Items: footprints.filter((r) => r.dir_domain === values[':dir_domain'])
+      }
+    }
+    return {
+      Items: parameters.filter(
+        (p) =>
+          p.category === values[':category'] &&
+          (values[':key'] === undefined || p.key.startsWith(values[':key']))
+      )
+    }
   }) as any
 
 describe('Test calculate POST and PUT with partial answers', () => {
-  // 住居人数もガスの種類もない、途中までの回答
-  const housingAnswer = {
+  // ガスの種類がない、途中までの回答（住居人数があるものとないもの）
+  const partial = {
     housingSizeKey: '2-room',
     electricityMonthlyConsumption: 300,
     electricitySeasonFactorKey: 'january',
@@ -142,41 +172,48 @@ describe('Test calculate POST and PUT with partial answers', () => {
     gasMonthlyConsumption: 30,
     gasSeasonFactorKey: 'january'
   }
+  const answers = [partial, { ...partial, residentCount: 2 }]
 
-  test('POST estimates and saves finite values', async () => {
-    const saved: any[] = []
-    send.mockImplementation(fakeDb(saved))
-    const res = await request(app)
-      .post('/calculates')
-      .set('x-apigateway-event', 'null')
-      .set('x-apigateway-context', 'null')
-      .send({ housingAnswer, estimate: true })
-    expect(res.statusCode).toBe(200)
-    expect(saved).toHaveLength(1)
-    expect(saved[0].estimations.length).toBeGreaterThan(0)
-    for (const e of saved[0].estimations) {
-      expect(Number.isFinite(e.value)).toBe(true)
-    }
-  })
-
-  test('PUT estimates and saves finite values', async () => {
-    const saved: any[] = []
-    const db = fakeDb(saved)
-    send.mockImplementation((async (command: any) => {
-      if (command.constructor.name === 'GetCommand' && command.input.Key.id) {
-        return { Item: { id: 'a', estimated: true } }
+  test.each(answers)(
+    'POST estimates and saves finite values: %j',
+    async (housingAnswer) => {
+      const saved: any[] = []
+      send.mockImplementation(fakeDb(saved))
+      const res = await request(app)
+        .post('/calculates')
+        .set('x-apigateway-event', 'null')
+        .set('x-apigateway-context', 'null')
+        .send({ housingAnswer, estimate: true })
+      expect(res.statusCode).toBe(200)
+      expect(saved).toHaveLength(1)
+      expect(saved[0].estimations.length).toBeGreaterThan(0)
+      for (const e of saved[0].estimations) {
+        expect(Number.isFinite(e.value)).toBe(true)
       }
-      return db(command)
-    }) as any)
-    const res = await request(app)
-      .put('/calculates/a')
-      .set('x-apigateway-event', 'null')
-      .set('x-apigateway-context', 'null')
-      .send({ housingAnswer, estimate: true })
-    expect(res.statusCode).toBe(200)
-    expect(saved).toHaveLength(1)
-    for (const e of saved[0].estimations) {
-      expect(Number.isFinite(e.value)).toBe(true)
     }
-  })
+  )
+
+  test.each(answers)(
+    'PUT estimates and saves finite values: %j',
+    async (housingAnswer) => {
+      const saved: any[] = []
+      const db = fakeDb(saved)
+      send.mockImplementation((async (command: any) => {
+        if (command.constructor.name === 'GetCommand' && command.input.Key.id) {
+          return { Item: { id: 'a', estimated: true } }
+        }
+        return db(command)
+      }) as any)
+      const res = await request(app)
+        .put('/calculates/a')
+        .set('x-apigateway-event', 'null')
+        .set('x-apigateway-context', 'null')
+        .send({ housingAnswer, estimate: true })
+      expect(res.statusCode).toBe(200)
+      expect(saved).toHaveLength(1)
+      for (const e of saved[0].estimations) {
+        expect(Number.isFinite(e.value)).toBe(true)
+      }
+    }
+  )
 })

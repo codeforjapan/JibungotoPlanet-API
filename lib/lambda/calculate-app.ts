@@ -110,7 +110,8 @@ app.get(path + '/:id', async (req: express.Request, res: express.Response) => {
         )
       } catch (err) {
         // 再計算や保存に失敗しても、保存済みの内容を返す
-        // （500 を返すと、開くたびに同じ失敗を繰り返し、プロフィールを開けなくなるため）
+        // （500 を返すと、開くたびに同じ失敗を繰り返し、プロフィールを開けなくなるため）。
+        // 計算できて保存だけ失敗した場合も、保存されていない計算結果は返さない（次の GET の結果と食い違うため）
         console.error(`ESTIMATE_FAILED id=${profile.id}`, err)
         estimationFailed = true
         Object.assign(profile, stored)
@@ -123,11 +124,7 @@ app.get(path + '/:id', async (req: express.Request, res: express.Response) => {
     await addScore(profile)
 
     // 公開 API の利用者が、計算できなかった結果を正しい結果として扱わないように知らせる
-    res.json(
-      estimationFailed
-        ? { ...toResponse(profile, true), estimationFailed: true }
-        : toResponse(profile, true)
-    )
+    res.json({ ...toResponse(profile, true), estimationFailed })
   } catch (err) {
     res.statusCode = 500
     res.json({ error: 'Could not load item: ' + err })
