@@ -258,6 +258,48 @@ const schema = {
   additionalProperties: true
 }
 
-const validate = ajv.compile(schema)
+const validateSchema = ajv.compile(schema)
+
+// DynamoDB は絶対値が 1e-130 未満の数値を保存できない（計算した値も同じく小さくなる）。
+// 回答としても意味のない値なので、0 以外で絶対値が 1e-6 未満の数値は受け付けない
+const MIN_ABS_NUMBER = 1e-6
+
+const findTooSmallNumber = (value: any, path: string): string | null => {
+  if (typeof value === 'number') {
+    return value !== 0 && Math.abs(value) < MIN_ABS_NUMBER ? path : null
+  }
+  if (value && typeof value === 'object') {
+    for (const [key, child] of Object.entries(value)) {
+      const found = findTooSmallNumber(child, `${path}/${key}`)
+      if (found !== null) return found
+    }
+  }
+  return null
+}
+
+const validate = Object.assign(
+  (data: any) => {
+    if (!validateSchema(data)) {
+      validate.errors = validateSchema.errors
+      return false
+    }
+    const instancePath = findTooSmallNumber(data, '')
+    if (instancePath !== null) {
+      validate.errors = [
+        {
+          instancePath,
+          schemaPath: '#/minAbsNumber',
+          keyword: 'minAbsNumber',
+          params: { limit: MIN_ABS_NUMBER },
+          message: `must be 0 or at least ${MIN_ABS_NUMBER} in absolute value`
+        }
+      ]
+      return false
+    }
+    validate.errors = null
+    return true
+  },
+  { errors: null as any, schema }
+)
 
 export { validate }

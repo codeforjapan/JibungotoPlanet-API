@@ -1,3 +1,5 @@
+// 最初に読み込む（テスト対象が DynamoDB のクライアントを作る前に、通信先を差し替える）
+import './offline-env'
 import fs from 'fs'
 import path from 'path'
 import request from 'supertest'
@@ -121,6 +123,13 @@ const parameters: any[] = readCsv('parameter.csv').map((r) => ({
   value: Number(r.value)
 }))
 
+const hasUnderflow = (value: any): boolean =>
+  typeof value === 'number'
+    ? value !== 0 && Math.abs(value) < 1e-130
+    : !!value &&
+      typeof value === 'object' &&
+      Object.values(value).some(hasUnderflow)
+
 const fakeDb = (saved: any[]) =>
   (async (command: any) => {
     const name = command.constructor.name
@@ -129,6 +138,10 @@ const fakeDb = (saved: any[]) =>
       // DocumentClient は Item の各項目を変換し、値が undefined の項目は送らない
       for (const value of Object.values(input.Item)) {
         if (value !== undefined) convertToAttr(value, {})
+      }
+      // DynamoDB は絶対値が 1e-130 未満の数値も保存できない（convertToAttr は通す）
+      if (hasUnderflow(input.Item)) {
+        throw new Error('ValidationException: Number underflow')
       }
       saved.push(input.Item)
       return {}

@@ -44,4 +44,21 @@ describe('Test validate limits', () => {
     expect(validate({ housingAnswer: { foo: 1e20 } })).toBe(false)
     expect(validate({ foodAnswer: { foo: { bar: 1 } } })).toBe(false)
   })
+
+  test('rejects non-zero numbers too small for DynamoDB', () => {
+    expect(
+      validate({ housingAnswer: { electricityMonthlyConsumption: 1e-200 } })
+    ).toBe(false)
+    expect(validate.errors?.[0].instancePath).toBe(
+      '/housingAnswer/electricityMonthlyConsumption'
+    )
+    expect(validate({ mobilityAnswer: { foo: 5e-324 } })).toBe(false)
+    expect(
+      validate({
+        housingAnswer: { electricityMonthlyConsumption: 0, residentCount: 1 },
+        mobilityAnswer: { trainWeeklyTravelingTime: 0.5 }
+      })
+    ).toBe(true)
+    expect(validate.errors).toBeNull()
+  })
 })
