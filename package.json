@@ -8,6 +8,7 @@
     "build": "tsc",
     "watch": "tsc -w",
     "test": "jest",
+    "test:offline": "jest src/tests/validate.test.ts src/tests/housing.test.ts src/tests/calculate-get.test.ts",
     "cdk": "cdk",
     "lint": "npx eslint 'lib/**/*.ts'",
     "lint:fix": "npx prettier --write 'lib/**/*.ts' && eslint --fix lib/**/*.ts"

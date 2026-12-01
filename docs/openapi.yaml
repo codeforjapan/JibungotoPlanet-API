@@ -657,38 +657,49 @@ components:
             privateCarAnnualMileage:
               type: number
               minimum: 0
+              maximum: 100000
             trainWeeklyTravelingTime:
               type: number
               minimum: 0
+              maximum: 168
             busWeeklyTravelingTime:
               type: number
               minimum: 0
+              maximum: 168
             motorbikeWeeklyTravelingTime:
               type: number
               minimum: 0
+              maximum: 168
             otherCarWeeklyTravelingTime:
               type: number
               minimum: 0
+              maximum: 168
             hasTravelingTime:
               type: boolean
             otherCarAnnualTravelingTime:
               type: number
               minimum: 0
+              maximum: 8760
             trainAnnualTravelingTime:
               type: number
               minimum: 0
+              maximum: 8760
             busAnnualTravelingTime:
               type: number
               minimum: 0
+              maximum: 8760
             motorbikeAnnualTravelingTime:
               type: number
               minimum: 0
+              maximum: 8760
             airplaneAnnualTravelingTime:
               type: number
               minimum: 0
+              maximum: 8760
             ferryAnnualTravelingTime:
               type: number
               minimum: 0
+              maximum: 8760
         housingAnswer:
           type: object
           example:
@@ -699,24 +710,29 @@ components:
             housingSizeKey: "3-room"
           properties:
             residentCount:
-              type: number
+              type: integer
               minimum: 1
+              maximum: 15
             electricityMonthlyConsumption:
               type: number
               minimum: 0
+              maximum: 10000
             useGas:
               type: boolean
             gasMonthlyConsumption:
               type: number
               minimum: 0
+              maximum: 1000
             useKerosene:
               type: boolean
             keroseneMonthlyConsumption:
               type: number
               minimum: 0
+              maximum: 1000
             keroseneMonthCount:
               type: number
               minimum: 0
+              maximum: 12
             housingSizeKey:
               type: string
               pattern: '^1-room$|^2-room$|^3-room$|^4-room$|^5-6-room$|^7-more-room$|^unknown$'
