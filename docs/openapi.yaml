@@ -433,6 +433,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProfileResponse'
+        "400":
+          description: "The profile ID in the path is malformed (for example, invalid percent-encoding)."
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
         "404":
           description: "No profile with this ID."
           content:
@@ -440,7 +446,11 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
         "500":
-          description: "The profile could not be read, calculated or saved."
+          description: "The profile could not be read, calculated or saved. Details are not included in the response."
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
     put:
       summary: Update profile data by ID
       tags:
@@ -477,11 +487,13 @@ paths:
               schema:
                 $ref: '#/components/schemas/UpdateProfileResponse'
         "400":
-          description: "The request body is invalid (see ProfileRequest). If the body is sent as application/json but is malformed JSON, the response is an HTML error page instead of ValidationError."
+          description: "The request body is invalid (see ProfileRequest), or it is malformed JSON (then the error is \"Invalid JSON\")."
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ValidationError'
+                oneOf:
+                  - $ref: '#/components/schemas/ValidationError'
+                  - $ref: '#/components/schemas/ErrorResponse'
         "404":
           description: "No profile with this ID."
           content:
@@ -489,9 +501,23 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
         "413":
-          description: "The request body is larger than 100 KB (the response is an HTML error page)."
+          description: "The request body is larger than 100 KB."
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        "415":
+          description: "The request body uses an unsupported charset or content encoding."
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
         "500":
-          description: "The profile could not be read, calculated or saved."
+          description: "The profile could not be read, calculated or saved. Details are not included in the response."
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
   /calculates:
     post:
       tags:
@@ -522,15 +548,31 @@ paths:
               schema:
                 $ref: '#/components/schemas/CreateProfileResponse'
         "400":
-          description: "The request body is invalid (see ProfileRequest). If the body is sent as application/json but is malformed JSON, the response is an HTML error page instead of ValidationError."
+          description: "The request body is invalid (see ProfileRequest), or it is malformed JSON (then the error is \"Invalid JSON\")."
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ValidationError'
+                oneOf:
+                  - $ref: '#/components/schemas/ValidationError'
+                  - $ref: '#/components/schemas/ErrorResponse'
         "413":
-          description: "The request body is larger than 100 KB (the response is an HTML error page)."
+          description: "The request body is larger than 100 KB."
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        "415":
+          description: "The request body uses an unsupported charset or content encoding."
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
         "500":
-          description: "The profile could not be read, calculated or saved."
+          description: "The profile could not be read, calculated or saved. Details are not included in the response."
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
 components:
   schemas:
     Type:
@@ -598,11 +640,15 @@ components:
           format: uri
     ErrorResponse:
       type: object
+      required:
+        - error
       properties:
         error:
           type: string
     ValidationError:
       type: object
+      required:
+        - error
       properties:
         error:
           type: array
@@ -617,9 +663,10 @@ components:
               message:
                 type: string
     AnswerExtraValue:
-      description: "Answer items not listed in the schema are accepted and stored, but only as a string, a boolean or a number between -1,000,000 and 1,000,000 (objects, arrays and null are rejected)."
+      description: "Answer items not listed in the schema are accepted and stored, but only as a string (up to 200 characters), a boolean or a number between -1,000,000 and 1,000,000 (objects, arrays and null are rejected). Each answer may have up to 100 items, item names must be 1 to 64 characters (constructor and __proto__ are not allowed), and each answer must be at most 60 KB as UTF-8 JSON."
       oneOf:
         - type: string
+          maxLength: 200
         - type: boolean
         - type: number
           minimum: -1000000
@@ -770,6 +817,7 @@ components:
               type: number
               minimum: 0
               maximum: 8760
+          maxProperties: 100
           additionalProperties:
             $ref: '#/components/schemas/AnswerExtraValue'
         housingAnswer:
@@ -826,6 +874,7 @@ components:
             housingAmountByRegionFirstKey:
               type: string
               pattern: '^northeast$|^middle$|^southwest$|^unknown$'
+          maxProperties: 100
           additionalProperties:
             $ref: '#/components/schemas/AnswerExtraValue'
         foodAnswer:
@@ -870,6 +919,7 @@ components:
             eatOutFactorKey:
               type: string
               pattern: '^5k-less$|^5k-10k$|^10k-20k$|^20k-50k$|^50k-more$|^unknown$'
+          maxProperties: 100
           additionalProperties:
             $ref: '#/components/schemas/AnswerExtraValue'
         otherAnswer:
@@ -904,6 +954,7 @@ components:
             travelFactorKey:
               type: string
               pattern: '^10k-less$|^10k-30k$|^30k-50k$|^50k-100k$|^100k-200k$|^200k-more$|^unknown$'
+          maxProperties: 100
           additionalProperties:
             $ref: '#/components/schemas/AnswerExtraValue'
       additionalProperties: true

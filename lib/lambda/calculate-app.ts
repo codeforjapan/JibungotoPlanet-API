@@ -13,6 +13,7 @@ import {
 const awsServerlessExpressMiddleware = require('aws-serverless-express/middleware')
 const bodyParser = require('body-parser')
 const { v4: uuid } = require('uuid')
+import http from 'http'
 import express from 'express'
 import { EmissionCalculator } from '../../utils/emission'
 
@@ -32,10 +33,9 @@ const path = '/calculates'
 
 // declare a new express app
 const app: express.Express = express()
-app.use(bodyParser.json())
-app.use(awsServerlessExpressMiddleware.eventContext())
 
 // Enable CORS for all methods
+// （本文の解析より前に付ける。後ろだと、壊れた JSON などのエラーの応答に付かず、ブラウザから中身を読めない）
 app.use(function (
   req: express.Request,
   res: express.Response,
@@ -45,6 +45,9 @@ app.use(function (
   res.header('Access-Control-Allow-Headers', '*')
   next()
 })
+
+app.use(bodyParser.json())
+app.use(awsServerlessExpressMiddleware.eventContext())
 
 const toResponse = (profile: any, estimate: any) => {
   const common = {
@@ -126,8 +129,10 @@ app.get(path + '/:id', async (req: express.Request, res: express.Response) => {
     // 公開 API の利用者が、計算できなかった結果を正しい結果として扱わないように知らせる
     res.json({ ...toResponse(profile, true), estimationFailed })
   } catch (err) {
+    // 内部のエラーの内容は応答に含めず、ログに出す
+    console.error(`GET_FAILED id=${req.params.id}`, err)
     res.statusCode = 500
-    res.json({ error: 'Could not load item: ' + err })
+    res.json({ error: 'Could not load item' })
   }
 })
 
@@ -254,13 +259,11 @@ app.put(path + '/:id', async (req: express.Request, res: express.Response) => {
         url: req.url,
         data: toResponse(profile, estimate)
       })
-    } catch (err: any) {
+    } catch (err) {
+      // 内部のエラーの内容（スタックトレースなど）は応答に含めず、ログに出す
+      console.error(`PUT_FAILED id=${id}`, err)
       res.statusCode = 500
-      res.json({
-        error: 'Could not load items',
-        message: err.message,
-        stack: err.stack
-      })
+      res.json({ error: 'Could not save item' })
     }
   } else {
     res.statusCode = 400
@@ -310,14 +313,56 @@ app.post(path, async (req: express.Request, res: express.Response) => {
         data: toResponse(profile, estimate)
       })
     } catch (err) {
+      // 内部のエラーの内容や、送られた本文は応答に含めず、ログに出す
+      console.error('POST_FAILED', err)
       res.statusCode = 500
-      res.json({ error: err, url: req.url, body: req.body })
+      res.json({ error: 'Could not save item' })
     }
   } else {
     res.statusCode = 400
     res.json({ error: validate.errors })
   }
 })
+
+// ほかのどのルートにも合わない場合は、JSON で 404 を返す（既定では HTML になる）
+app.use((req: express.Request, res: express.Response) => {
+  res.statusCode = 404
+  res.json({ error: 'Not found' })
+})
+
+// 壊れた JSON（400）や大きすぎる本文（413）などのエラーも JSON で返す。
+// 既定では、スタックトレース付きの HTML になる
+app.use(
+  (
+    err: any,
+    req: express.Request,
+    res: express.Response,
+    next: express.NextFunction
+  ) => {
+    // 応答を送り始めた後のエラーは、Express に任せる（もう一度送ると ERR_HTTP_HEADERS_SENT になる）
+    if (res.headersSent) {
+      next(err)
+      return
+    }
+    const status = Number(err?.status ?? err?.statusCode)
+    if (Number.isInteger(status) && status >= 400 && status < 500) {
+      res.statusCode = status
+      // メッセージは、公開してよいと印の付いたエラー（body-parser など）だけ返し、ほかは決まった文にする。
+      // 壊れた JSON のメッセージには送られた本文の一部が入るので、これも決まった文にする
+      const message =
+        err?.type === 'entity.parse.failed'
+          ? 'Invalid JSON'
+          : err?.expose === true
+            ? err.message
+            : http.STATUS_CODES[status] || 'Bad Request'
+      res.json({ error: message })
+      return
+    }
+    console.error('UNHANDLED_ERROR', err)
+    res.statusCode = 500
+    res.json({ error: 'Internal server error' })
+  }
+)
 
 // Export the app object. When executing the application local this does nothing. However,
 // to port it to AWS Lambda we will create a wrapper around that will load the app from

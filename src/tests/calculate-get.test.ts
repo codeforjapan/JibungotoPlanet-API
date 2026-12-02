@@ -268,3 +268,78 @@ describe('Test calculate POST and PUT with partial answers', () => {
     }
   )
 })
+
+describe('Test calculate error responses', () => {
+  const api = (method: 'get' | 'post' | 'put', url: string) =>
+    request(app)
+      [method](url)
+      .set('x-apigateway-event', 'null')
+      .set('x-apigateway-context', 'null')
+
+  test('returns malformed JSON as a JSON 400 with CORS headers', async () => {
+    const res = await api('post', '/calculates')
+      .set('Content-Type', 'application/json')
+      .send('{"housingAnswer":')
+    expect(res.statusCode).toBe(400)
+    expect(res.headers['content-type']).toMatch(/json/)
+    expect(res.headers['access-control-allow-origin']).toBe('*')
+    // 送った本文の一部をメッセージに含めない
+    expect(res.body).toEqual({ error: 'Invalid JSON' })
+  })
+
+  test('returns too large bodies as a JSON 413', async () => {
+    const res = await api('post', '/calculates')
+      .set('Content-Type', 'application/json')
+      .send(JSON.stringify({ foodAnswer: { x: 'a'.repeat(200000) } }))
+    expect(res.statusCode).toBe(413)
+    expect(res.headers['content-type']).toMatch(/json/)
+    expect(res.headers['access-control-allow-origin']).toBe('*')
+    expect(typeof res.body.error).toBe('string')
+  })
+
+  test('returns unknown routes as a JSON 404', async () => {
+    const res = await api('get', '/unknown')
+    expect(res.statusCode).toBe(404)
+    expect(res.body).toEqual({ error: 'Not found' })
+    expect(res.headers['access-control-allow-origin']).toBe('*')
+  })
+
+  test.each([
+    ['get', '/calculates/a'],
+    ['post', '/calculates'],
+    ['put', '/calculates/a']
+  ] as const)(
+    '%s does not return internal details on 500',
+    async (method, url) => {
+      const error = jest.spyOn(console, 'error').mockImplementation(() => {})
+      send.mockImplementation((async (command: any) => {
+        // GET・PUT の読み込みは通し、保存か読み込みで失敗させる
+        if (command.constructor.name === 'GetCommand' && method === 'put') {
+          return { Item: { id: 'a', estimated: true } }
+        }
+        throw new Error('secret internal message')
+      }) as any)
+      const res = await api(method, url).send({ estimate: false })
+      expect(res.statusCode).toBe(500)
+      expect(res.text).not.toMatch(/secret internal message|stack/)
+      expect(error).toHaveBeenCalled()
+      error.mockRestore()
+    }
+  )
+
+  test.each(['false', null, 1])(
+    'accepts only booleans for estimate: %p',
+    async (estimate) => {
+      send.mockResolvedValue({} as never)
+      const res = await api('post', '/calculates').send({ estimate })
+      expect(res.statusCode).toBe(400)
+    }
+  )
+
+  test('returns 4xx errors without expose with a fixed message', async () => {
+    // 壊れたパーセントエンコード（router のエラーは expose が付かない）
+    const res = await api('get', '/calculates/%E0')
+    expect(res.statusCode).toBe(400)
+    expect(res.body).toEqual({ error: 'Bad Request' })
+  })
+})
