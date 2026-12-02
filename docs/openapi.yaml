@@ -433,6 +433,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProfileResponse'
+        "400":
+          description: "The profile ID in the path is malformed (for example, invalid percent-encoding)."
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
         "404":
           description: "No profile with this ID."
           content:
