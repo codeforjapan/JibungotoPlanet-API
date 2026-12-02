@@ -344,7 +344,13 @@ app.use(
       return
     }
     const status = Number(err?.status ?? err?.statusCode)
-    if (status >= 400 && status < 500 && err?.expose !== false) {
+    // 公開してよいと印の付いたエラー（body-parser など）だけ、ステータスとメッセージを返す
+    if (
+      Number.isInteger(status) &&
+      status >= 400 &&
+      status < 500 &&
+      err?.expose === true
+    ) {
       res.statusCode = status
       // 壊れた JSON のメッセージには送られた本文の一部が入るので、決まった文にする
       res.json({

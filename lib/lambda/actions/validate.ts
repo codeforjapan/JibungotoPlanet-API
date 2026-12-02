@@ -1,11 +1,10 @@
-import Ajv from 'ajv'
+import Ajv, { ErrorObject } from 'ajv'
 
 const ajv = new Ajv({ allowUnionTypes: true })
 
 // 公開 API はこれまで schema にない項目も受け付けていたので、引き続き許す。
 // ただし数値は、極端な値が DynamoDB に保存できずエラーになるのを防ぐため、範囲を限る
-// 文字列の長さ・項目名・項目の数も限る。1 回の本文は 100KB までだが、限らないと PUT を重ねて
-// 1 件が DynamoDB の上限 400KB を超え、保存できなくなるため（回答 1 つは最大でも約 66KB になる）
+// 文字列の長さ・項目名・項目の数も限る（1 件の大きさは、下の MAX_ANSWER_BYTES でバイト数でも限る）
 const legacyAnswer = {
   type: ['string', 'number', 'boolean'],
   minimum: -1000000,
@@ -308,6 +307,24 @@ const findTooSmallNumber = (data: any): string | null => {
   return null
 }
 
+// 回答 1 つの大きさ（UTF-8 の JSON のバイト数）の上限。文字数の上限だけでは、絵文字などの
+// 多バイト文字で大きくなり、回答ごとに PUT を重ねると 1 件が DynamoDB の上限 400KB を超えて保存できなくなる。
+// 回答 4 つで 240KB、計算結果などを足しても 400KB に収まる（JSON は DynamoDB での大きさより大きく数える）
+const MAX_ANSWER_BYTES = 60 * 1024
+
+const findTooLargeAnswer = (data: any): string | null => {
+  for (const answerKey of ANSWER_KEYS) {
+    const answer = data?.[answerKey]
+    if (
+      answer !== undefined &&
+      Buffer.byteLength(JSON.stringify(answer), 'utf8') > MAX_ANSWER_BYTES
+    ) {
+      return `/${answerKey}`
+    }
+  }
+  return null
+}
+
 const validate = Object.assign(
   (data: any) => {
     if (!validateSchema(data)) {
@@ -327,10 +344,23 @@ const validate = Object.assign(
       ]
       return false
     }
+    const tooLarge = findTooLargeAnswer(data)
+    if (tooLarge !== null) {
+      validate.errors = [
+        {
+          instancePath: tooLarge,
+          schemaPath: '#/maxAnswerBytes',
+          keyword: 'maxAnswerBytes',
+          params: { limit: MAX_ANSWER_BYTES },
+          message: `must be at most ${MAX_ANSWER_BYTES} bytes as JSON`
+        }
+      ]
+      return false
+    }
     validate.errors = null
     return true
   },
-  { errors: null as any, schema }
+  { errors: null as ErrorObject[] | null | undefined, schema }
 )
 
 export { validate }
