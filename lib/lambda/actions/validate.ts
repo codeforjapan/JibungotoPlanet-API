@@ -4,15 +4,21 @@ const ajv = new Ajv({ allowUnionTypes: true })
 
 // 公開 API はこれまで schema にない項目も受け付けていたので、引き続き許す。
 // ただし数値は、極端な値が DynamoDB に保存できずエラーになるのを防ぐため、範囲を限る
+// 文字列の長さと項目の数も限る（限らないと、PUT を重ねて 1 件が DynamoDB の上限 400KB を超え、保存できなくなるため）
 const legacyAnswer = {
   type: ['string', 'number', 'boolean'],
   minimum: -1000000,
-  maximum: 1000000
+  maximum: 1000000,
+  maxLength: 1000
 }
+const MAX_ANSWER_PROPERTIES = 100
 
 const schema = {
   type: 'object',
   properties: {
+    // 文字列の "false" などを真として扱わないように、真偽値だけを受け付ける
+    estimate: { type: 'boolean' },
+
     // 数値の回答には上限を設ける。
     // 上限がないと極端な値（1e20 など）から計算した値が DynamoDB に保存できず、プロフィールが壊れるため
     housingAnswer: {
@@ -68,7 +74,8 @@ const schema = {
           pattern: '^northeast$|^middle$|^southwest$|^unknown$'
         }
       },
-      additionalProperties: legacyAnswer
+      additionalProperties: legacyAnswer,
+      maxProperties: MAX_ANSWER_PROPERTIES
     },
 
     mobilityAnswer: {
@@ -148,7 +155,8 @@ const schema = {
           maximum: 24 * 365
         }
       },
-      additionalProperties: legacyAnswer
+      additionalProperties: legacyAnswer,
+      maxProperties: MAX_ANSWER_PROPERTIES
     },
 
     foodAnswer: {
@@ -209,7 +217,8 @@ const schema = {
           pattern: '^5k-less$|^5k-10k$|^10k-20k$|^20k-50k$|^50k-more$|^unknown$'
         }
       },
-      additionalProperties: legacyAnswer
+      additionalProperties: legacyAnswer,
+      maxProperties: MAX_ANSWER_PROPERTIES
     },
 
     otherAnswer: {
@@ -252,7 +261,8 @@ const schema = {
             '^10k-less$|^10k-30k$|^30k-50k$|^50k-100k$|^100k-200k$|^200k-more$|^unknown$'
         }
       },
-      additionalProperties: legacyAnswer
+      additionalProperties: legacyAnswer,
+      maxProperties: MAX_ANSWER_PROPERTIES
     }
   },
   additionalProperties: true
