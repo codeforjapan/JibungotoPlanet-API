@@ -336,7 +336,6 @@ app.use(
     err: any,
     req: express.Request,
     res: express.Response,
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     next: express.NextFunction
   ) => {
     const status = Number(err?.status ?? err?.statusCode)
