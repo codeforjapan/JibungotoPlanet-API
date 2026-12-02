@@ -109,19 +109,19 @@ describe('Test validate limits', () => {
 
   test('keeps the largest valid profile under the DynamoDB item limit', () => {
     // 4 つの回答を、それぞれ上限ぎりぎりの絵文字で埋める（回答ごとに PUT を重ねた場合と同じ）
-    const fill = () => {
+    const fill = (key: string) => {
       const a: any = {}
       let i = 0
       while (true) {
         const next = { ...a, ['😀'.repeat(60) + i]: '😀'.repeat(200) }
-        if (!validate({ otherAnswer: next })) return a
+        if (!validate({ [key]: next })) return a
         Object.assign(a, next)
         i++
       }
     }
     const answers: any = {}
     for (const key of ANSWER_KEYS) {
-      answers[key] = fill()
+      answers[key] = fill(key)
       expect(validate({ [key]: answers[key] })).toBe(true)
     }
     // 計算結果は、data/footprint.csv の全ての行を、baselines と estimations の両方に入れた場合で数える
@@ -159,5 +159,14 @@ describe('Test validate limits', () => {
   test('accepts only booleans for estimate', () => {
     expect(validate({ estimate: true })).toBe(true)
     expect(validate({ estimate: 'false' })).toBe(false)
+  })
+
+  test('estimates item sizes as DynamoDB documents', () => {
+    // 名前 1 バイト + Map 3 バイト
+    expect(itemSize({ a: {} })).toBe(4)
+    // 名前 1 + 文字列 3 バイト（あ）
+    expect(itemSize({ a: 'あ' })).toBe(4)
+    // 名前 1 + List 3 + 要素 (1 + 数値 2)
+    expect(itemSize({ a: [12] })).toBe(7)
   })
 })

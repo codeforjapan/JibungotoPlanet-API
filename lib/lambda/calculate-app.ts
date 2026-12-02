@@ -13,6 +13,7 @@ import {
 const awsServerlessExpressMiddleware = require('aws-serverless-express/middleware')
 const bodyParser = require('body-parser')
 const { v4: uuid } = require('uuid')
+import http from 'http'
 import express from 'express'
 import { EmissionCalculator } from '../../utils/emission'
 
@@ -344,19 +345,17 @@ app.use(
       return
     }
     const status = Number(err?.status ?? err?.statusCode)
-    // 公開してよいと印の付いたエラー（body-parser など）だけ、ステータスとメッセージを返す
-    if (
-      Number.isInteger(status) &&
-      status >= 400 &&
-      status < 500 &&
-      err?.expose === true
-    ) {
+    if (Number.isInteger(status) && status >= 400 && status < 500) {
       res.statusCode = status
-      // 壊れた JSON のメッセージには送られた本文の一部が入るので、決まった文にする
-      res.json({
-        error:
-          err?.type === 'entity.parse.failed' ? 'Invalid JSON' : err.message
-      })
+      // メッセージは、公開してよいと印の付いたエラー（body-parser など）だけ返し、ほかは決まった文にする。
+      // 壊れた JSON のメッセージには送られた本文の一部が入るので、これも決まった文にする
+      const message =
+        err?.type === 'entity.parse.failed'
+          ? 'Invalid JSON'
+          : err?.expose === true
+            ? err.message
+            : http.STATUS_CODES[status] || 'Bad Request'
+      res.json({ error: message })
       return
     }
     console.error('UNHANDLED_ERROR', err)

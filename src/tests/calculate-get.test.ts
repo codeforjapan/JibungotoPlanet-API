@@ -327,9 +327,19 @@ describe('Test calculate error responses', () => {
     }
   )
 
-  test('accepts only booleans for estimate', async () => {
-    send.mockResolvedValue({} as never)
-    const res = await api('post', '/calculates').send({ estimate: 'false' })
+  test.each(['false', null, 1])(
+    'accepts only booleans for estimate: %p',
+    async (estimate) => {
+      send.mockResolvedValue({} as never)
+      const res = await api('post', '/calculates').send({ estimate })
+      expect(res.statusCode).toBe(400)
+    }
+  )
+
+  test('returns 4xx errors without expose with a fixed message', async () => {
+    // 壊れたパーセントエンコード（router のエラーは expose が付かない）
+    const res = await api('get', '/calculates/%E0')
     expect(res.statusCode).toBe(400)
+    expect(res.body).toEqual({ error: 'Bad Request' })
   })
 })

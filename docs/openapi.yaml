@@ -500,6 +500,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+        "415":
+          description: "The request body uses an unsupported charset or content encoding."
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
         "500":
           description: "The profile could not be read, calculated or saved. Details are not included in the response."
           content:
@@ -545,6 +551,12 @@ paths:
                   - $ref: '#/components/schemas/ErrorResponse'
         "413":
           description: "The request body is larger than 100 KB."
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        "415":
+          description: "The request body uses an unsupported charset or content encoding."
           content:
             application/json:
               schema:
@@ -622,11 +634,15 @@ components:
           format: uri
     ErrorResponse:
       type: object
+      required:
+        - error
       properties:
         error:
           type: string
     ValidationError:
       type: object
+      required:
+        - error
       properties:
         error:
           type: array
