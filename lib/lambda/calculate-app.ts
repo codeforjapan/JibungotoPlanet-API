@@ -338,10 +338,19 @@ app.use(
     res: express.Response,
     next: express.NextFunction
   ) => {
+    // 応答を送り始めた後のエラーは、Express に任せる（もう一度送ると ERR_HTTP_HEADERS_SENT になる）
+    if (res.headersSent) {
+      next(err)
+      return
+    }
     const status = Number(err?.status ?? err?.statusCode)
-    if (status >= 400 && status < 500) {
+    if (status >= 400 && status < 500 && err?.expose !== false) {
       res.statusCode = status
-      res.json({ error: err.message })
+      // 壊れた JSON のメッセージには送られた本文の一部が入るので、決まった文にする
+      res.json({
+        error:
+          err?.type === 'entity.parse.failed' ? 'Invalid JSON' : err.message
+      })
       return
     }
     console.error('UNHANDLED_ERROR', err)

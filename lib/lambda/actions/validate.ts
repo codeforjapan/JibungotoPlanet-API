@@ -4,12 +4,19 @@ const ajv = new Ajv({ allowUnionTypes: true })
 
 // 公開 API はこれまで schema にない項目も受け付けていたので、引き続き許す。
 // ただし数値は、極端な値が DynamoDB に保存できずエラーになるのを防ぐため、範囲を限る
-// 文字列の長さと項目の数も限る（限らないと、PUT を重ねて 1 件が DynamoDB の上限 400KB を超え、保存できなくなるため）
+// 文字列の長さ・項目名・項目の数も限る。1 回の本文は 100KB までだが、限らないと PUT を重ねて
+// 1 件が DynamoDB の上限 400KB を超え、保存できなくなるため（回答 1 つは最大でも約 66KB になる）
 const legacyAnswer = {
   type: ['string', 'number', 'boolean'],
   minimum: -1000000,
   maximum: 1000000,
-  maxLength: 1000
+  maxLength: 200
+}
+// constructor は DynamoDB への変換（marshall）で例外になって 500 になり、__proto__ は黙って消える
+const propertyNames = {
+  minLength: 1,
+  maxLength: 64,
+  not: { enum: ['constructor', '__proto__'] }
 }
 const MAX_ANSWER_PROPERTIES = 100
 
@@ -75,6 +82,7 @@ const schema = {
         }
       },
       additionalProperties: legacyAnswer,
+      propertyNames,
       maxProperties: MAX_ANSWER_PROPERTIES
     },
 
@@ -156,6 +164,7 @@ const schema = {
         }
       },
       additionalProperties: legacyAnswer,
+      propertyNames,
       maxProperties: MAX_ANSWER_PROPERTIES
     },
 
@@ -218,6 +227,7 @@ const schema = {
         }
       },
       additionalProperties: legacyAnswer,
+      propertyNames,
       maxProperties: MAX_ANSWER_PROPERTIES
     },
 
@@ -262,6 +272,7 @@ const schema = {
         }
       },
       additionalProperties: legacyAnswer,
+      propertyNames,
       maxProperties: MAX_ANSWER_PROPERTIES
     }
   },

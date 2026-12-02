@@ -481,7 +481,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/UpdateProfileResponse'
         "400":
-          description: "The request body is invalid (see ProfileRequest), or it is malformed JSON (then the error is a message string)."
+          description: "The request body is invalid (see ProfileRequest), or it is malformed JSON (then the error is \"Invalid JSON\")."
           content:
             application/json:
               schema:
@@ -536,7 +536,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/CreateProfileResponse'
         "400":
-          description: "The request body is invalid (see ProfileRequest), or it is malformed JSON (then the error is a message string)."
+          description: "The request body is invalid (see ProfileRequest), or it is malformed JSON (then the error is \"Invalid JSON\")."
           content:
             application/json:
               schema:
@@ -641,10 +641,10 @@ components:
               message:
                 type: string
     AnswerExtraValue:
-      description: "Answer items not listed in the schema are accepted and stored, but only as a string (up to 1,000 characters), a boolean or a number between -1,000,000 and 1,000,000 (objects, arrays and null are rejected). Each answer may have up to 100 items."
+      description: "Answer items not listed in the schema are accepted and stored, but only as a string (up to 200 characters), a boolean or a number between -1,000,000 and 1,000,000 (objects, arrays and null are rejected). Each answer may have up to 100 items, and item names must be 1 to 64 characters (constructor and __proto__ are not allowed)."
       oneOf:
         - type: string
-          maxLength: 1000
+          maxLength: 200
         - type: boolean
         - type: number
           minimum: -1000000
@@ -796,6 +796,11 @@ components:
               minimum: 0
               maximum: 8760
           maxProperties: 100
+          propertyNames:
+            minLength: 1
+            maxLength: 64
+            not:
+              enum: ['constructor', '__proto__']
           additionalProperties:
             $ref: '#/components/schemas/AnswerExtraValue'
         housingAnswer:
@@ -853,6 +858,11 @@ components:
               type: string
               pattern: '^northeast$|^middle$|^southwest$|^unknown$'
           maxProperties: 100
+          propertyNames:
+            minLength: 1
+            maxLength: 64
+            not:
+              enum: ['constructor', '__proto__']
           additionalProperties:
             $ref: '#/components/schemas/AnswerExtraValue'
         foodAnswer:
@@ -898,6 +908,11 @@ components:
               type: string
               pattern: '^5k-less$|^5k-10k$|^10k-20k$|^20k-50k$|^50k-more$|^unknown$'
           maxProperties: 100
+          propertyNames:
+            minLength: 1
+            maxLength: 64
+            not:
+              enum: ['constructor', '__proto__']
           additionalProperties:
             $ref: '#/components/schemas/AnswerExtraValue'
         otherAnswer:
@@ -933,6 +948,11 @@ components:
               type: string
               pattern: '^10k-less$|^10k-30k$|^30k-50k$|^50k-100k$|^100k-200k$|^200k-more$|^unknown$'
           maxProperties: 100
+          propertyNames:
+            minLength: 1
+            maxLength: 64
+            not:
+              enum: ['constructor', '__proto__']
           additionalProperties:
             $ref: '#/components/schemas/AnswerExtraValue'
       additionalProperties: true

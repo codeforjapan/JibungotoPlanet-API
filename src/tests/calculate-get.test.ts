@@ -283,7 +283,8 @@ describe('Test calculate error responses', () => {
     expect(res.statusCode).toBe(400)
     expect(res.headers['content-type']).toMatch(/json/)
     expect(res.headers['access-control-allow-origin']).toBe('*')
-    expect(res.text).not.toMatch(/at .*\.js/)
+    // 送った本文の一部をメッセージに含めない
+    expect(res.body).toEqual({ error: 'Invalid JSON' })
   })
 
   test('returns too large bodies as a JSON 413', async () => {
@@ -292,12 +293,15 @@ describe('Test calculate error responses', () => {
       .send(JSON.stringify({ foodAnswer: { x: 'a'.repeat(200000) } }))
     expect(res.statusCode).toBe(413)
     expect(res.headers['content-type']).toMatch(/json/)
+    expect(res.headers['access-control-allow-origin']).toBe('*')
+    expect(typeof res.body.error).toBe('string')
   })
 
   test('returns unknown routes as a JSON 404', async () => {
     const res = await api('get', '/unknown')
     expect(res.statusCode).toBe(404)
     expect(res.body).toEqual({ error: 'Not found' })
+    expect(res.headers['access-control-allow-origin']).toBe('*')
   })
 
   test.each([
