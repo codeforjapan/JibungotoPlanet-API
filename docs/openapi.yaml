@@ -45,7 +45,13 @@ paths:
                     - $ref: '#/components/schemas/CarbonFootprintData'
                     - $ref: '#/components/schemas/Source'
         "400":
-          description: "A path value is longer than 200 bytes (UTF-8), the request body is malformed JSON, or the path has invalid percent-encoding."
+          description: "A path value is longer than 200 bytes (UTF-8, after percent-decoding), the request body is malformed JSON, or the path has invalid percent-encoding."
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        "413":
+          description: "The request body is too large. These endpoints do not use a request body."
           content:
             application/json:
               schema:
@@ -98,7 +104,13 @@ paths:
                     - $ref: '#/components/schemas/CarbonFootprintData'
                     - $ref: '#/components/schemas/Source'
         "400":
-          description: "A path value is longer than 200 bytes (UTF-8), the request body is malformed JSON, or the path has invalid percent-encoding."
+          description: "A path value is longer than 200 bytes (UTF-8, after percent-decoding), the request body is malformed JSON, or the path has invalid percent-encoding."
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        "413":
+          description: "The request body is too large. These endpoints do not use a request body."
           content:
             application/json:
               schema:
@@ -154,7 +166,13 @@ paths:
                     - $ref: '#/components/schemas/CarbonFootprintData'
                     - $ref: '#/components/schemas/Source'
         "400":
-          description: "A path value is longer than 200 bytes (UTF-8), the request body is malformed JSON, or the path has invalid percent-encoding."
+          description: "A path value is longer than 200 bytes (UTF-8, after percent-decoding), the request body is malformed JSON, or the path has invalid percent-encoding."
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        "413":
+          description: "The request body is too large. These endpoints do not use a request body."
           content:
             application/json:
               schema:
@@ -217,7 +235,13 @@ paths:
                     - $ref: '#/components/schemas/CarbonFootprintData'
                     - $ref: '#/components/schemas/Source'
         "400":
-          description: "A path value is longer than 200 bytes (UTF-8), the request body is malformed JSON, or the path has invalid percent-encoding."
+          description: "A path value is longer than 200 bytes (UTF-8, after percent-decoding), the request body is malformed JSON, or the path has invalid percent-encoding."
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        "413":
+          description: "The request body is too large. These endpoints do not use a request body."
           content:
             application/json:
               schema:
@@ -263,7 +287,13 @@ paths:
                     - $ref: '#/components/schemas/ChangeImpactEntry'
                     - $ref: '#/components/schemas/Source'
         "400":
-          description: "A path value is longer than 200 bytes (UTF-8), the request body is malformed JSON, or the path has invalid percent-encoding."
+          description: "A path value is longer than 200 bytes (UTF-8, after percent-decoding), the request body is malformed JSON, or the path has invalid percent-encoding."
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        "413":
+          description: "The request body is too large. These endpoints do not use a request body."
           content:
             application/json:
               schema:
@@ -314,7 +344,13 @@ paths:
                     - $ref: '#/components/schemas/ChangeImpactEntry'
                     - $ref: '#/components/schemas/Source'
         "400":
-          description: "A path value is longer than 200 bytes (UTF-8), the request body is malformed JSON, or the path has invalid percent-encoding."
+          description: "A path value is longer than 200 bytes (UTF-8, after percent-decoding), the request body is malformed JSON, or the path has invalid percent-encoding."
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        "413":
+          description: "The request body is too large. These endpoints do not use a request body."
           content:
             application/json:
               schema:
@@ -370,7 +406,13 @@ paths:
                     - $ref: '#/components/schemas/ChangeImpactEntry'
                     - $ref: '#/components/schemas/Source'
         "400":
-          description: "A path value is longer than 200 bytes (UTF-8), the request body is malformed JSON, or the path has invalid percent-encoding."
+          description: "A path value is longer than 200 bytes (UTF-8, after percent-decoding), the request body is malformed JSON, or the path has invalid percent-encoding."
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        "413":
+          description: "The request body is too large. These endpoints do not use a request body."
           content:
             application/json:
               schema:
@@ -431,7 +473,13 @@ paths:
                     - $ref: '#/components/schemas/ChangeImpactEntry'
                     - $ref: '#/components/schemas/Source'
         "400":
-          description: "A path value is longer than 200 bytes (UTF-8), the request body is malformed JSON, or the path has invalid percent-encoding."
+          description: "A path value is longer than 200 bytes (UTF-8, after percent-decoding), the request body is malformed JSON, or the path has invalid percent-encoding."
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        "413":
+          description: "The request body is too large. These endpoints do not use a request body."
           content:
             application/json:
               schema:
@@ -498,7 +546,13 @@ paths:
                     - $ref: '#/components/schemas/ChangeImpactEntry'
                     - $ref: '#/components/schemas/Source'
         "400":
-          description: "A path value is longer than 200 bytes (UTF-8), the request body is malformed JSON, or the path has invalid percent-encoding."
+          description: "A path value is longer than 200 bytes (UTF-8, after percent-decoding), the request body is malformed JSON, or the path has invalid percent-encoding."
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        "413":
+          description: "The request body is too large. These endpoints do not use a request body."
           content:
             application/json:
               schema:

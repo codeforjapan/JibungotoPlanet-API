@@ -11,24 +11,52 @@ const send = jest.spyOn(DynamoDBDocumentClient.prototype, 'send' as any)
 
 afterEach(() => {
   send.mockReset()
+  // テストが途中で失敗しても、console.error を元に戻す
+  consoleError?.mockRestore()
+  consoleError = undefined
 })
+
+let consoleError: jest.SpyInstance | undefined
+const silenceConsoleError = () => {
+  consoleError = jest.spyOn(console, 'error').mockImplementation(() => {})
+  return consoleError
+}
+
+// DynamoDB に渡した値
+const queriedValues = () =>
+  (send.mock.calls[0][0] as any).input.ExpressionAttributeValues
 
 const apps = [
   { name: 'footprints', app: footprintApp, base: '/footprints' },
   { name: 'changeImpacts', app: changeImpactApp, base: '/changeImpacts' }
 ]
 
-// 各 API のすべての深さのルート
-const routes = (base: string) =>
-  base === '/footprints'
-    ? ['/City', '/City/x', '/City/x/housing', '/City/x/housing/y']
+// 各 API のすべての深さのルートと、DynamoDB に渡るはずの値
+const routes = (base: string): [string, Record<string, string>][] => {
+  const common: [string, Record<string, string>][] = [
+    ['/City', { ':typeValue': 'City' }],
+    ['/City/x', { ':typeValue': 'City', ':city_nameValue': 'x' }],
+    [
+      '/City/x/housing',
+      {
+        ':typeValue': 'City',
+        ':city_nameValue': 'x',
+        ':domainValue': 'housing'
+      }
+    ]
+  ]
+  const domain = common[2][1]
+  return base === '/footprints'
+    ? [...common, ['/City/x/housing/y', { ...domain, ':componentValue': 'y' }]]
     : [
-        '/City',
-        '/City/x',
-        '/City/x/housing',
-        '/City/x/housing/y',
-        '/City/x/housing/y/z'
+        ...common,
+        ['/City/x/housing/y', { ...domain, ':groupValue': 'y' }],
+        [
+          '/City/x/housing/y/z',
+          { ...domain, ':groupValue': 'y', ':optionsValue': 'z' }
+        ]
       ]
+}
 
 const get = (app: any, path: string) =>
   request(app)
@@ -37,7 +65,7 @@ const get = (app: any, path: string) =>
     .set('x-apigateway-context', 'null')
 
 describe.each(apps)('$name API without the database', ({ app, base }) => {
-  test.each(routes(base))('returns items for %s', async (path) => {
+  test.each(routes(base))('returns items for %s', async (path, values) => {
     send.mockResolvedValue({
       Items: [{ CityName: 'x', Type: 'City' }]
     } as never)
@@ -45,10 +73,12 @@ describe.each(apps)('$name API without the database', ({ app, base }) => {
     expect(res.statusCode).toBe(200)
     expect(res.headers['access-control-allow-origin']).toBe('*')
     expect(res.body).toHaveLength(2)
+    expect(send).toHaveBeenCalledTimes(1)
+    expect(queriedValues()).toEqual(values)
   })
 
   test.each(routes(base))('hides database errors for %s', async (path) => {
-    const error = jest.spyOn(console, 'error').mockImplementation(() => {})
+    const error = silenceConsoleError()
     send.mockRejectedValue(
       new Error('ValidationException: secret detail') as never
     )
@@ -60,7 +90,6 @@ describe.each(apps)('$name API without the database', ({ app, base }) => {
       expect.stringMatching(/^QUERY_FAILED /),
       expect.any(Error)
     )
-    error.mockRestore()
   })
 
   test('rejects too long path values before querying', async () => {
@@ -72,6 +101,7 @@ describe.each(apps)('$name API without the database', ({ app, base }) => {
     ]) {
       const res = await get(app, base + path)
       expect(res.statusCode).toBe(400)
+      expect(res.body).toEqual({ error: 'Path parameter too long' })
       expect(res.headers['access-control-allow-origin']).toBe('*')
     }
     expect(send).not.toHaveBeenCalled()
@@ -84,7 +114,23 @@ describe.each(apps)('$name API without the database', ({ app, base }) => {
     )
     const res = await get(app, base + '/City/' + long)
     expect(res.statusCode).toBe(400)
+    expect(res.body).toEqual({ error: 'Path parameter too long' })
     expect(send).not.toHaveBeenCalled()
+  })
+
+  test.each([
+    ['a Japanese city name', '札幌市'],
+    ['a name with a slash', 'Kitakyushu/FukuokaMetro.'],
+    // 上限ちょうど（1文字 3 バイト）。符号化した形では上限を超えるが、通す
+    [
+      'multibyte at the limit',
+      'あ'.repeat(Math.floor(MAX_PATH_SEGMENT_BYTES / 3))
+    ]
+  ])('accepts %s and queries the decoded value', async (_, name) => {
+    send.mockResolvedValue({ Items: [] } as never)
+    const res = await get(app, base + '/City/' + encodeURIComponent(name))
+    expect(res.statusCode).toBe(200)
+    expect(queriedValues()[':city_nameValue']).toBe(name)
   })
 
   test('accepts path values at the limit', async () => {
@@ -94,6 +140,7 @@ describe.each(apps)('$name API without the database', ({ app, base }) => {
       base + '/City/' + 'a'.repeat(MAX_PATH_SEGMENT_BYTES)
     )
     expect(res.statusCode).toBe(200)
+    expect(send).toHaveBeenCalledTimes(1)
   })
 
   test('returns JSON with CORS for broken JSON bodies', async () => {
