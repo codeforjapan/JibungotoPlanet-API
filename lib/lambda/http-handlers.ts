@@ -4,7 +4,7 @@ import express from 'express'
 // 都市別データの API（footprints と changeImpacts）で使う共通の処理
 
 // URL の1区切りの長さの上限（UTF-8 のバイト数）。
-// 実データで一番長い値は 32 バイト。DynamoDB はキーが 2048 バイトを超えると ValidationException を返すので、問い合わせの前に止める
+// 実データで一番長い値は 32 バイト。DynamoDB はキーが長すぎると（パーティションキーは 2048 バイト、ソートキーは 1024 バイト）ValidationException を返すので、問い合わせの前に止める
 export const MAX_PATH_SEGMENT_BYTES = 200
 
 // Enable CORS for all methods

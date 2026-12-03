@@ -121,7 +121,7 @@ describe.each(apps)('$name API without the database', ({ app, base }) => {
   test.each([
     ['a Japanese city name', '札幌市'],
     ['a name with a slash', 'Kitakyushu/FukuokaMetro.'],
-    // 上限ちょうど（1文字 3 バイト）。符号化した形では上限を超えるが、通す
+    // 上限以下で一番長い多バイト文字（1文字 3 バイトで 198 バイト）。符号化した形では上限を超えるが、通す
     [
       'multibyte at the limit',
       'あ'.repeat(Math.floor(MAX_PATH_SEGMENT_BYTES / 3))
@@ -149,6 +149,27 @@ describe.each(apps)('$name API without the database', ({ app, base }) => {
       .send('{')
     expect(res.statusCode).toBe(400)
     expect(res.body).toEqual({ error: 'Invalid JSON' })
+    expect(res.headers['access-control-allow-origin']).toBe('*')
+    expect(send).not.toHaveBeenCalled()
+  })
+
+  test('returns JSON with CORS for too large bodies', async () => {
+    // body-parser の既定の上限は 100KB
+    const res = await get(app, base + '/City')
+      .set('content-type', 'application/json')
+      .send(JSON.stringify({ a: 'a'.repeat(200 * 1024) }))
+    expect(res.statusCode).toBe(413)
+    expect(typeof res.body.error).toBe('string')
+    expect(res.headers['access-control-allow-origin']).toBe('*')
+    expect(send).not.toHaveBeenCalled()
+  })
+
+  test('returns JSON with CORS for unsupported charsets', async () => {
+    const res = await get(app, base + '/City')
+      .set('content-type', 'application/json; charset=x-unknown')
+      .send('{}')
+    expect(res.statusCode).toBe(415)
+    expect(typeof res.body.error).toBe('string')
     expect(res.headers['access-control-allow-origin']).toBe('*')
     expect(send).not.toHaveBeenCalled()
   })

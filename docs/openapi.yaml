@@ -56,6 +56,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+        "415":
+          description: "The request body has an unsupported charset or encoding. These endpoints do not use a request body."
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
         "500":
           description: "The data could not be read. Details are not included in the response."
           content:
@@ -111,6 +117,12 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
         "413":
           description: "The request body is too large. These endpoints do not use a request body."
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        "415":
+          description: "The request body has an unsupported charset or encoding. These endpoints do not use a request body."
           content:
             application/json:
               schema:
@@ -173,6 +185,12 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
         "413":
           description: "The request body is too large. These endpoints do not use a request body."
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        "415":
+          description: "The request body has an unsupported charset or encoding. These endpoints do not use a request body."
           content:
             application/json:
               schema:
@@ -246,6 +264,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+        "415":
+          description: "The request body has an unsupported charset or encoding. These endpoints do not use a request body."
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
         "500":
           description: "The data could not be read. Details are not included in the response."
           content:
@@ -294,6 +318,12 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
         "413":
           description: "The request body is too large. These endpoints do not use a request body."
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        "415":
+          description: "The request body has an unsupported charset or encoding. These endpoints do not use a request body."
           content:
             application/json:
               schema:
@@ -351,6 +381,12 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
         "413":
           description: "The request body is too large. These endpoints do not use a request body."
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        "415":
+          description: "The request body has an unsupported charset or encoding. These endpoints do not use a request body."
           content:
             application/json:
               schema:
@@ -413,6 +449,12 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
         "413":
           description: "The request body is too large. These endpoints do not use a request body."
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        "415":
+          description: "The request body has an unsupported charset or encoding. These endpoints do not use a request body."
           content:
             application/json:
               schema:
@@ -480,6 +522,12 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
         "413":
           description: "The request body is too large. These endpoints do not use a request body."
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        "415":
+          description: "The request body has an unsupported charset or encoding. These endpoints do not use a request body."
           content:
             application/json:
               schema:
@@ -553,6 +601,12 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
         "413":
           description: "The request body is too large. These endpoints do not use a request body."
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        "415":
+          description: "The request body has an unsupported charset or encoding. These endpoints do not use a request body."
           content:
             application/json:
               schema:
