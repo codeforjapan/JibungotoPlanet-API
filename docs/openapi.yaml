@@ -44,6 +44,30 @@ paths:
                   anyOf:
                     - $ref: '#/components/schemas/CarbonFootprintData'
                     - $ref: '#/components/schemas/Source'
+        "400":
+          description: "A path value is longer than 200 bytes (UTF-8, after percent-decoding), the request body is malformed JSON, or the path has invalid percent-encoding."
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        "413":
+          description: "The request body is too large. These endpoints do not use a request body."
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        "415":
+          description: "The request body has an unsupported charset or encoding. These endpoints do not use a request body."
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        "500":
+          description: "The data could not be read. Details are not included in the response."
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
   /footprints/{type}/{city_name}:
     get:
       summary: Get carbon footprint data for a specified city within a given type.
@@ -85,6 +109,30 @@ paths:
                   anyOf:
                     - $ref: '#/components/schemas/CarbonFootprintData'
                     - $ref: '#/components/schemas/Source'
+        "400":
+          description: "A path value is longer than 200 bytes (UTF-8, after percent-decoding), the request body is malformed JSON, or the path has invalid percent-encoding."
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        "413":
+          description: "The request body is too large. These endpoints do not use a request body."
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        "415":
+          description: "The request body has an unsupported charset or encoding. These endpoints do not use a request body."
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        "500":
+          description: "The data could not be read. Details are not included in the response."
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
   /footprints/{type}/{city_name}/{domain}:
     get:
       summary: Get carbon footprint data for a specific city and domain.
@@ -129,8 +177,30 @@ paths:
                   anyOf:
                     - $ref: '#/components/schemas/CarbonFootprintData'
                     - $ref: '#/components/schemas/Source'
-        '500':
-          description: Internal server error.
+        "400":
+          description: "A path value is longer than 200 bytes (UTF-8, after percent-decoding), the request body is malformed JSON, or the path has invalid percent-encoding."
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        "413":
+          description: "The request body is too large. These endpoints do not use a request body."
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        "415":
+          description: "The request body has an unsupported charset or encoding. These endpoints do not use a request body."
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        "500":
+          description: "The data could not be read. Details are not included in the response."
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
   /footprints/{type}/{city_name}/{domain}/{component}:
     get:
       summary: Get specific carbon footprint data for a city, domain, and component.
@@ -182,6 +252,30 @@ paths:
                   anyOf:
                     - $ref: '#/components/schemas/CarbonFootprintData'
                     - $ref: '#/components/schemas/Source'
+        "400":
+          description: "A path value is longer than 200 bytes (UTF-8, after percent-decoding), the request body is malformed JSON, or the path has invalid percent-encoding."
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        "413":
+          description: "The request body is too large. These endpoints do not use a request body."
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        "415":
+          description: "The request body has an unsupported charset or encoding. These endpoints do not use a request body."
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        "500":
+          description: "The data could not be read. Details are not included in the response."
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
   /changeImpacts/{type}:
     get:
       summary: Retrieve data based on type
@@ -216,6 +310,30 @@ paths:
                   anyOf:
                     - $ref: '#/components/schemas/ChangeImpactEntry'
                     - $ref: '#/components/schemas/Source'
+        "400":
+          description: "A path value is longer than 200 bytes (UTF-8, after percent-decoding), the request body is malformed JSON, or the path has invalid percent-encoding."
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        "413":
+          description: "The request body is too large. These endpoints do not use a request body."
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        "415":
+          description: "The request body has an unsupported charset or encoding. These endpoints do not use a request body."
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        "500":
+          description: "The data could not be read. Details are not included in the response."
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
   /changeImpacts/{type}/{city_name}:
     get:
       summary: Retrieve data for a specified type and city
@@ -255,6 +373,30 @@ paths:
                   anyOf:
                     - $ref: '#/components/schemas/ChangeImpactEntry'
                     - $ref: '#/components/schemas/Source'
+        "400":
+          description: "A path value is longer than 200 bytes (UTF-8, after percent-decoding), the request body is malformed JSON, or the path has invalid percent-encoding."
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        "413":
+          description: "The request body is too large. These endpoints do not use a request body."
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        "415":
+          description: "The request body has an unsupported charset or encoding. These endpoints do not use a request body."
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        "500":
+          description: "The data could not be read. Details are not included in the response."
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
   /changeImpacts/{type}/{city_name}/{domain}:
     get:
       summary: Retrieve data based on type, city, and domain
@@ -299,6 +441,30 @@ paths:
                   anyOf:
                     - $ref: '#/components/schemas/ChangeImpactEntry'
                     - $ref: '#/components/schemas/Source'
+        "400":
+          description: "A path value is longer than 200 bytes (UTF-8, after percent-decoding), the request body is malformed JSON, or the path has invalid percent-encoding."
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        "413":
+          description: "The request body is too large. These endpoints do not use a request body."
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        "415":
+          description: "The request body has an unsupported charset or encoding. These endpoints do not use a request body."
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        "500":
+          description: "The data could not be read. Details are not included in the response."
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
   /changeImpacts/{type}/{city_name}/{domain}/{group}:
     get:
       summary: Retrieve data based on type, city, domain, and group
@@ -348,6 +514,30 @@ paths:
                   anyOf:
                     - $ref: '#/components/schemas/ChangeImpactEntry'
                     - $ref: '#/components/schemas/Source'
+        "400":
+          description: "A path value is longer than 200 bytes (UTF-8, after percent-decoding), the request body is malformed JSON, or the path has invalid percent-encoding."
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        "413":
+          description: "The request body is too large. These endpoints do not use a request body."
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        "415":
+          description: "The request body has an unsupported charset or encoding. These endpoints do not use a request body."
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        "500":
+          description: "The data could not be read. Details are not included in the response."
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
   /changeImpacts/{type}/{city_name}/{domain}/{group}/{options}:
     get:
       summary: Get potential impacts of lifestyle changes.
@@ -403,6 +593,30 @@ paths:
                   anyOf:
                     - $ref: '#/components/schemas/ChangeImpactEntry'
                     - $ref: '#/components/schemas/Source'
+        "400":
+          description: "A path value is longer than 200 bytes (UTF-8, after percent-decoding), the request body is malformed JSON, or the path has invalid percent-encoding."
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        "413":
+          description: "The request body is too large. These endpoints do not use a request body."
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        "415":
+          description: "The request body has an unsupported charset or encoding. These endpoints do not use a request body."
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        "500":
+          description: "The data could not be read. Details are not included in the response."
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
   /calculates/{id}:
     get:
       summary: Get profile data by ID

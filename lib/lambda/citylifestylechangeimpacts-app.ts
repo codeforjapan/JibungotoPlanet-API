@@ -4,6 +4,13 @@ const { DynamoDB } = require('@aws-sdk/client-dynamodb')
 const awsServerlessExpressMiddleware = require('aws-serverless-express/middleware')
 const bodyParser = require('body-parser')
 import express from 'express'
+import {
+  cors,
+  errorHandler,
+  notFound,
+  queryFailed,
+  rejectLongPathSegments
+} from './http-handlers'
 
 const TABLE_NAME = process.env.TABLE_NAME || ''
 
@@ -28,19 +35,10 @@ const path = '/changeImpacts'
 
 // declare a new express app
 const app: express.Express = express()
+app.use(cors)
 app.use(bodyParser.json())
 app.use(awsServerlessExpressMiddleware.eventContext())
-
-// Enable CORS for all methods
-app.use(function (
-  req: express.Request,
-  res: express.Response,
-  next: express.NextFunction
-) {
-  res.header('Access-Control-Allow-Origin', '*')
-  res.header('Access-Control-Allow-Headers', '*')
-  next()
-})
+app.use(rejectLongPathSegments)
 
 /********************************
  * HTTP Get method for list objects *
@@ -69,8 +67,7 @@ app.get(
         data.Items.map((item: any) => toComponent(item))
       )
     } catch (err) {
-      res.statusCode = 500
-      res.json({ error: 'Could not load type: ' + err })
+      queryFailed(res, 'type', err)
     }
 
     if (res.statusCode !== 500) {
@@ -110,8 +107,7 @@ app.get(path + '/:type/:city_name', async (req, res) => {
       ])
     )
   } catch (err) {
-    res.statusCode = 500
-    res.json({ error: 'Could not load city_name: ' + err })
+    queryFailed(res, 'city_name', err)
   }
 })
 
@@ -150,8 +146,7 @@ app.get(path + '/:type/:city_name/:domain', async (req, res) => {
       ])
     )
   } catch (err) {
-    res.statusCode = 500
-    res.json({ error: 'Could not load domain: ' + err })
+    queryFailed(res, 'domain', err)
   }
 })
 
@@ -193,8 +188,7 @@ app.get(path + '/:type/:city_name/:domain/:group', async (req, res) => {
       ])
     )
   } catch (err) {
-    res.statusCode = 500
-    res.json({ error: 'Could not load group: ' + err })
+    queryFailed(res, 'group', err)
   }
 })
 
@@ -242,11 +236,13 @@ app.get(
         ])
       )
     } catch (err) {
-      res.statusCode = 500
-      res.json({ error: 'Could not load options: ' + err })
+      queryFailed(res, 'options', err)
     }
   }
 )
+
+app.use(notFound)
+app.use(errorHandler)
 
 // Export the app object. When executing the application local this does nothing. However,
 // to port it to AWS Lambda we will create a wrapper around that will load the app from
