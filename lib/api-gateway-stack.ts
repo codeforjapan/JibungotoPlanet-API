@@ -99,6 +99,8 @@ export class ApiGatewayStack extends Stack {
         endpointType: EndpointType.REGIONAL
       }
     )
+    // ドメインの直下だけに対応付け、ステージ名の下（/public/... など）には対応付けない。
+    // 対応付けても、Lambda に渡るパスにステージ名が残り、Express のどのルートにも合わない。
     new BasePathMapping(
       this,
       `${props.stage}${props.serviceName}firstPathMapping`,
@@ -108,11 +110,6 @@ export class ApiGatewayStack extends Stack {
         basePath: ''
       }
     )
-    new BasePathMapping(this, `${props.stage}${props.serviceName}PathMapping`, {
-      domainName: domain,
-      restApi: apiGateway,
-      basePath: props.stage
-    })
     this.api = domain
   }
 }
